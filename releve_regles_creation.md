@@ -101,12 +101,12 @@ Un métatype « Personnalisé » permet de saisir les maximums à la main.
 | Cyberdeck | 1 | |
 | Véhicule ou drone | 1 | |
 | Contact | 0 | |
-| Trait | 0 pour le premier, 3 pour les suivants | |
+| Trait | 0 pour le premier trait actif, 3 pour les suivants (calculé automatiquement) | |
 | Initiation (magie) | 3 | |
 
 Précisions :
 - « Équipement » est le terme générique : il peut s'agir d'une arme (de spécialiste ou non), d'une armure ou d'un appareil. L'équipement s'achète en plus de l'atout, car l'atout représente seulement les bonus rachetés. Un atout de type équipement se compte donc deux fois : en niveaux d'atout et en coût d'achat dans la section Équipement.
-- Trait : le premier trait coûte 0 niveau, les suivants 3 niveaux.
+- Trait : le premier trait actif coûte 0 niveau, les suivants 3 niveaux ; l'application recalcule ce niveau de base à chaque changement (ouverture, activation, ajout, suppression).
 
 ### Effets d'atouts (coût en niveaux)
 

@@ -118,4 +118,27 @@ const lvl = (w, i) => w.eval(`lvl(PJ.atouts[${i}])`);
   const g = v(JSON.stringify({ format: 'anarchy-pj', niveau_de_jeu: { nom: 'Choix', nuyens: 1000, nb_attributs_max: 0, limites_actives: false }, gains: 20000, attributs: { force: 4, agilite: 4, volonte: 4, logique: 3, charisme: 3 } }), 'y.json');
   verifie('vérificateur : limites désactivées avec gains, budget suivi (seule alerte : nuyens restants)', g.budget === true && g.limites_actives === false && g.nuyens.restants < 0 && g.limites.length === 1 && /Nuyens restants/.test(g.limites[0]), JSON.stringify(g));
 }
+// ---- Traits : niveau de base automatique (0 pour le premier trait actif, 3 pour les suivants)
+{
+  const w = nouveau();
+  ouvre(w, { atouts: [
+    { type: 'Trait', nom: 'A', niveau_base: 5, effets: [] },
+    { type: 'Trait', nom: 'B', niveau_base: 0, effets: [] },
+    { type: 'Trait', nom: 'C', actif: true, effets: [] },
+    { type: 'Cyberware', nom: 'Bras', effets: [] } ] });
+  const base = () => w.eval('PJ.atouts.map(a=>a.niveau_base).join()');
+  verifie('traits : base recalculée à l’ouverture (0, 3, 3)', base() === '0,3,3,1', base());
+  w.eval('PJ.atouts[0].actif=false;touch()');
+  verifie('traits : premier trait désactivé, le suivant passe à 0', base() === '3,0,3,1', base());
+  w.eval('PJ.atouts[0].actif=true;touch()');
+  verifie('traits : premier réactivé, retour à 0, 3, 3', base() === '0,3,3,1', base());
+  w.eval('PJ.atouts.push({type:"Trait",nom:"D",actif:true,niveau_base:0,effets:[]});touch(true)');
+  verifie('traits : un nouveau trait coûte 3', base() === '0,3,3,1,3', base());
+  w.eval('PJ.atouts.splice(0,1);touch(true)');
+  verifie('traits : supprimer le premier fait passer le suivant à 0', base() === '0,3,1,3', base());
+  verifie('traits : niveau de l’atout = base (0 puis 3)', lvl(w, 0) === 0 && lvl(w, 1) === 3);
+  w.eval('PJ.atouts.push({type:"Trait",type_perso:true,nom:"X",actif:true,niveau_base:7,effets:[]});touch(true)');
+  verifie('traits : un type personnalisé n’est pas recalculé', w.eval('PJ.atouts[4].niveau_base') === 7);
+}
+
 process.exit(echecs ? 1 : 0);

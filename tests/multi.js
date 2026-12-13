@@ -73,6 +73,30 @@ const nouveau = (store) => new JSDOM(html, { runScripts: 'dangerously', url: 'ht
   w.closePJ(0); w.closePJ(0);
   verifie('fermer le dernier crée un personnage vide', w.eval('SESS.length') === 1 && w.eval('SESS[0].neuf') === true);
 
+  // fermeture groupée
+  {
+    const wm = nouveau();
+    for (const f of ['ex_samourai.json', 'ex_mage.json', 'ex_decker.json', 'ex_adepte.json']) wm.openText(ex(f));
+    const bar = () => wm.document.querySelector('#pjs');
+    const clic = sel => bar().querySelector(sel).dispatchEvent(new wm.MouseEvent('click', { bubbles: true }));
+    const coche = (i, v) => { const c = bar().querySelector('input[data-k="' + i + '"]'); c.checked = v; c.dispatchEvent(new wm.Event('change', { bubbles: true })); };
+    clic('[data-multi]');
+    verifie('fermer plusieurs : mode sélection affiché', bar().querySelectorAll('input[type=checkbox]').length === 4);
+    coche(0, true); coche(2, true);
+    verifie('fermer plusieurs : compteur du bouton', /\(2\)/.test(bar().querySelector('[data-k-do]').textContent));
+    wm.activate(1);
+    clic('[data-k-do]');
+    verifie('fermer plusieurs : 2 fermés, l’actif conservé', wm.eval('SESS.length') === 2 && wm.eval('PJ.identite.pseudo') === JSON.parse(ex('ex_mage.json')).identite.pseudo && wm.eval('CUR') === wm.eval('SESS.findIndex(s=>s.pj===PJ)'));
+    verifie('fermer plusieurs : retour au mode normal', bar().querySelectorAll('input[type=checkbox]').length === 0 && bar().querySelectorAll('.chip').length === 2);
+    clic('[data-multi]'); clic('[data-k-all]'); coche(1, false);
+    verifie('fermer plusieurs : « tout cocher » puis décocher', wm.eval('CLOSING.size') === 1);
+    clic('[data-k-cancel]');
+    verifie('fermer plusieurs : annuler ne ferme rien', wm.eval('SESS.length') === 2 && wm.eval('CLOSING') === null);
+    clic('[data-multi]'); clic('[data-k-all]'); clic('[data-k-do]');
+    verifie('fermer plusieurs : tout fermer laisse un personnage vide', wm.eval('SESS.length') === 1 && wm.eval('SESS[0].neuf') === true);
+    wm.close();
+  }
+
   // Nouveau : pas de doublon de personnage vide
   w.document.querySelector('#bnew').click();
   verifie('« Nouveau » sur un personnage vide ne crée rien', w.eval('SESS.length') === 1);

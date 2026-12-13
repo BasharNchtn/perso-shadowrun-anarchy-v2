@@ -145,6 +145,13 @@ label.f{display:block;font:500 9.5px var(--f);color:var(--g);text-transform:uppe
 #pjs .chip.on{border-color:var(--y);background:var(--yl)}
 #pjs .chip button{border:0;background:none;font:700 12px Arial,sans-serif;padding:5px 8px;cursor:pointer;color:var(--k)}
 #pjs .chip button.x{padding:5px 7px 5px 0;color:var(--g);font-weight:400}
+#pjs .multi{border:1px dashed var(--g);background:#fff;border-radius:6px;font:700 12px Arial,sans-serif;padding:5px 8px;cursor:pointer;color:var(--g)}
+#pjs label.chip{cursor:pointer;font:700 12px Arial,sans-serif;padding:5px 8px;gap:5px;user-select:none}
+#pjs label.chip.sel{border-color:var(--od,#C45A00);background:#FFE9D6}
+#pjs .closebar{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+#pjs .closebar button{border:1px solid var(--g);background:#fff;border-radius:6px;font:700 12px Arial,sans-serif;padding:5px 8px;cursor:pointer;color:var(--k)}
+#pjs .closebar button.go{background:var(--y);border-color:var(--yd)}
+#pjs .closebar button:disabled{opacity:.4;cursor:default}
 #comp{max-width:1200px;margin:10px auto;padding:0 6px}
 #comp .cw{background:#fff;border-radius:8px;overflow-x:auto;padding:8px}
 #comp .ce{padding:14px;font-size:13px}
@@ -552,6 +559,17 @@ function migrate(p){
   while(v<FMT_VERSION){if(!MIGRATIONS[v])throw Error('Format '+v+' non pris en charge.');MIGRATIONS[v](p);v++;p.version=v}
   return p
 }
+/* Traits : le premier trait actif a un niveau de base de 0, les suivants de 3 (recalculé à chaque changement).
+   Renvoie true si une valeur a changé. */
+function autoTraits(p){
+  let n=0,ch=false;
+  (p.atouts||[]).forEach(a=>{
+    if(a.type!=='Trait'||a.type_perso)return;
+    const v=on(a)&&n++===0?0:3;
+    if(a.niveau_base!==v){a.niveau_base=v;ch=true}
+  });
+  return ch
+}
 function normalize(p){
   p=p||{};p.format='anarchy-pj';p.version=FMT_VERSION;
   p.identite=Object.assign({pseudo:'',nom:'',metatype:'Humain',mots_cles:[],train_de_vie:'Train de vie bas',naissance:'',taille:'',poids:'',particularites:'',repliques:[],comportements:[]},p.identite);
@@ -567,6 +585,7 @@ function normalize(p){
   p.competences=out;p.competences.forEach(c=>c.specialites.forEach(s=>{if(norm(s.nom||'')==='formes compexes')s.nom='formes complexes'}));
   p.contacts=p.contacts||[];p.connaissances=p.connaissances||[];p.atouts=p.atouts||[];
   p.atouts.forEach(migVeh);p.atouts.forEach(migDeck);p.atouts.forEach(a=>{const pr=ATYPES.find(x=>x[0]===a.type);if(pr&&!a.type_perso&&!['Éveil','Trait'].includes(a.type)){a.niveau_base=pr[1];a.perte_essence=pr[2]}});p.atouts.forEach(a=>{if(a.vehicule){a.vehicule.base=Object.assign({structure:4,maniabilite:4,vitesse:4},a.vehicule.base);}});p.atouts.forEach(syncVeh);p.armes=p.armes||[];p.armes.forEach(w=>wtNorm(w,p));syncRefs(p);p.atouts.forEach(a=>(a.effets||[]).forEach(fixEf));
+  autoTraits(p);
   p.equipement=p.equipement||[{nom:'Faux SIN',actif:true,offert:true},{nom:'Commlink',actif:true,offert:true}];
   {const L=Array.isArray(p.armures)?p.armures:[];
    if(!Array.isArray(p.armures)){if(p.armure)L.push({nom:p.armure.nom||'',valeur:p.armure.valeur==null?0:p.armure.valeur,actif:p.armure.actif!==false});else L.push({nom:'',valeur:3,actif:true})}
@@ -663,7 +682,7 @@ else body=`<input class=n data-p="${pre}.texte" type=text placeholder="Effet (te
     const inf=x?`<div class=m>${x.arme==='aucune'?'Aucune monture d’arme':'Une monture d’arme incluse'+(x.arme?` (${x.arme} au maximum)`:'')}${x.note?' · '+x.note:''}</div>`:'';
     return `<div class="row sp ef">${sel}${st}</div>${inf?`<div class="row sp">${inf}</div>`:''}`};
 
-  const atRow=(a,i)=>{const pr=ATYPES.find(x=>x[0]===a.type),cu=a.type_perso||(a.type&&!pr),sk=STK[a.type],fxB=pr&&!cu&&!['Éveil','Trait'].includes(a.type)&&a.niveau_base===pr[1],fxE=pr&&!cu&&(a.perte_essence||0)===pr[2];
+  const atRow=(a,i)=>{const pr=ATYPES.find(x=>x[0]===a.type),cu=a.type_perso||(a.type&&!pr),sk=STK[a.type],fxB=pr&&!cu&&a.type!=='Éveil'&&(a.type==='Trait'||a.niveau_base===pr[1]),fxE=pr&&!cu&&(a.perte_essence||0)===pr[2];
     return `<div class=cb data-row="atouts.${i}"><div class=row>${Ck(`atouts.${i}.actif`)}<select class=ty data-act=atype data-i=${i}>${opt([['','— type —'],...ATYPES.map(x=>[x[0],x[0]]),['__autre','Personnalisé…']],cu?'__autre':(a.type||''))}</select>${cu?`<input class=ty data-p="atouts.${i}.type" type=text placeholder="Type" value="${esc(a.type||'')}">`:''}${a.type==='Équipement'?`<select class=nm data-act=aref data-i=${i}>${arefOpts(PJ,a)}</select>`:`<input class=nm data-p="atouts.${i}.nom" type=text placeholder="Nom de l’atout" value="${esc(a.nom)}">`}${fxB?`<span class=mini>base</span><b>${a.niveau_base}</b>`:`<span class=mini>base</span>${Nu(`atouts.${i}.niveau_base`,-10,30,1)}`}${fxE?(pr[2]?`<span class=mini>ess.</span><b>−${pr[2]}</b>`:''):`<span class=mini>ess.</span>${Nu(`atouts.${i}.perte_essence`,0,6,.25)}`}<span class=rdv data-v="atout.${i}.niv"></span><span class=cv data-v="atout.${i}.cost"></span><button class=btn data-act=delatout data-i=${i}>✕</button></div>
 ${a.vehicule?vEd(a,i):''}${a.type==='Cyberdeck'?`<div class="row sp ef"><span class=mini>Programmes (un par ligne)</span><textarea class=n data-l="atouts.${i}.programmes" style="height:44px">${esc((a.programmes||[]).join('\n'))}</textarea></div>`:''}${a.type==='Cyberdeck'&&!a.stats?`<div class="row sp"><div class=st><span>Firewall <i>${vStats(a).firewall}</i></span><span>Attaque <i>${vStats(a).attaque}</i></span></div><span class=mini>base : Firewall 1, Attaque 0 · améliorations par les effets « Firewall + » et « Attaque + »</span></div>`:''}${sk&&a.stats&&!a.vehicule?`<div class="row sp">${sk.map(k=>`<span class=mini>${STL[k]}</span>${Nu(`atouts.${i}.stats.${k}`,0,30)}`).join('')}</div>`:''}
 ${NARR_INCLUS.includes(a.type)&&!a.type_perso&&narInc(a)<0?`<div class="row eline"><div class=eb><span class=mini>Effet narratif inclus :</span> <input class=n data-act=narinc data-i=${i} type=text placeholder="Décrire l’effet narratif (inclus, sans coût)"></div><div class=ec><span class=mini>niv.</span><b>0</b></div></div>`:''}${(a.effets||[]).map((e,j)=>efRow(i,j,e)).join('')}
@@ -727,6 +746,7 @@ function panel(C,D){
 <section><h2>Limites</h2><ul>${L.join('')}</ul></section>${D.W.length?`<section><h2>Avertissements</h2><ul>${D.W.map(w=>`<li class=m>⚠ ${esc(w)}</li>`).join('')}</ul></section>`:''}`;
 }
 function refresh(){
+  if(autoTraits(PJ))buildForm();
   syncRefs(PJ);updAref();
   const C=costs(PJ),D=derive(PJ);
   $$('[data-v]').forEach(el=>el.textContent=vv(el.dataset.v,C));
@@ -768,7 +788,7 @@ form.addEventListener('change',e=>{
     if(t.value==='__autre'){s.perso=true;s.nom=''}else{s.perso=false;s.nom=t.value;const x=ct&&ct.specs.find(y=>y.nom===t.value);if(x)s.attribut=x.attribut}touch(true)}
   else if(a==='atype'){const x=PJ.atouts[t.dataset.i],v=t.value,pr=ATYPES.find(y=>y[0]===v);
     if(v==='__autre'){x.type_perso=true;x.type=''}
-    else{delete x.type_perso;x.type=v;if(pr){x.niveau_base=v==='Trait'?(PJ.atouts.some((o,k)=>k!=t.dataset.i&&o.type==='Trait'&&on(o))?3:0):pr[1];x.perte_essence=pr[2]||0}
+    else{delete x.type_perso;x.type=v;if(pr){x.niveau_base=pr[1];x.perte_essence=pr[2]||0}
       if((v==='Véhicule'||v==='Drone')&&!x.stats&&!x.vehicule)x.vehicule={modele:'',micro:false,base:{structure:0,maniabilite:0,vitesse:0}};if(x.vehicule){const m=VMOD.find(y=>y.id===x.vehicule.modele);if(m&&m.k!==v){x.vehicule.modele='';x.vehicule.base={structure:0,maniabilite:0,vitesse:0}}}}
     touch(true)}
   else if(a==='vmod'){const at=PJ.atouts[t.dataset.i],v=at.vehicule,x=VMOD.find(y=>y.id===t.value);if(t.value==='perso'){v.modele='perso'}else{if(!x)return;v.modele=x.id}syncVeh(at);touch(true)}
@@ -871,10 +891,21 @@ const pseudoDe=i=>etiquettes()[i];
 function restoreHandles(){
   SESS.forEach(s=>{if(s.fh)return;Promise.resolve().then(()=>HSTORE.get(s.id)).then(h=>{if(h&&!s.fh){s.fh=s.fhSaved=h;if(SESS[CUR]===s)FH=h;chips()}}).catch(()=>{})})
 }
+/* Fermeture groupée : CLOSING = ensemble des identifiants cochés (null hors du mode « fermer plusieurs »). */
+let CLOSING=null;
 function chips(){
   const el=$('#pjs');if(!el)return;
   el.hidden=SESS.length<2;$('#bsaveall').hidden=SESS.length<2;
-  el.innerHTML=SESS.map((s,i)=>`<span class="chip${i===CUR?' on':''}"><button data-go="${i}" title="${esc(((i===CUR?FH:s.fh)||{}).name||'Pas encore de fichier')}">${(i===CUR?DIRTY:s.dirty)?'● ':''}${(s.anom&&s.anom.length)?'⚠ ':''}${esc(pseudoDe(i))}</button><button class="x" data-x="${i}" title="Fermer">×</button></span>`).join('');
+  if(SESS.length<2)CLOSING=null;
+  if(CLOSING){
+    const ids=new Set(SESS.map(s=>s.id));[...CLOSING].forEach(x=>{if(!ids.has(x))CLOSING.delete(x)});
+    const n=CLOSING.size;
+    el.innerHTML=SESS.map((s,i)=>`<label class="chip${CLOSING.has(s.id)?' sel':''}"><input type="checkbox" data-k="${i}"${CLOSING.has(s.id)?' checked':''}>${(i===CUR?DIRTY:s.dirty)?'● ':''}${esc(pseudoDe(i))}</label>`).join('')
+      +`<div class="closebar"><button data-k-all>Tout cocher</button><button data-k-none>Aucun</button><button class="go" data-k-do${n?'':' disabled'}>Fermer la sélection (${n})</button><button data-k-cancel>Annuler</button></div>`;
+  }else{
+    el.innerHTML=SESS.map((s,i)=>`<span class="chip${i===CUR?' on':''}"><button data-go="${i}" title="${esc(((i===CUR?FH:s.fh)||{}).name||'Pas encore de fichier')}">${(i===CUR?DIRTY:s.dirty)?'● ':''}${(s.anom&&s.anom.length)?'⚠ ':''}${esc(pseudoDe(i))}</button><button class="x" data-x="${i}" title="Fermer">×</button></span>`).join('')
+      +`<button class="multi" data-multi title="Fermer plusieurs personnages">☑ Fermer…</button>`;
+  }
   $('#bprintall').hidden=$('#fiche').hidden||SESS.length<2||FMODE!=='pj';
   if(!$('#comp').hidden)renderComp();
   if(!$('#fiche').hidden&&FMODE!=='pj'){fmodeBar();planche()}
@@ -905,6 +936,23 @@ function closePJ(i){
   if(!SESS.length){CUR=-1;addPJ({});return}
   if(i<CUR)CUR--;
   else if(i===CUR){CUR=-1;activate(Math.min(i,SESS.length-1),true)}
+  chips();persist();
+}
+/* Ferme plusieurs personnages d'un coup (une seule confirmation si certains ne sont pas enregistrés). */
+function closeMany(ids){
+  stash();
+  ids=new Set(ids);
+  const sel=SESS.map((s,i)=>i).filter(i=>ids.has(SESS[i].id));
+  if(!sel.length)return;
+  const sales=sel.filter(i=>SESS[i].dirty);
+  if(sales.length&&!confirm((sales.length===1?'« '+pseudoDe(sales[0])+' » a':sales.length+' personnages ont')+' des modifications non enregistrées ('+sales.map(pseudoDe).join(', ')+'). Fermer quand même ?'))return;
+  const curId=SESS[CUR]&&SESS[CUR].id,oldCur=CUR,avant=sel.filter(i=>i<oldCur).length;
+  sel.forEach(i=>{const id=SESS[i].id;Promise.resolve().then(()=>HSTORE.del(id)).catch(()=>{})});
+  SESS=SESS.filter(s=>!ids.has(s.id));
+  CLOSING=null;
+  if(!SESS.length){CUR=-1;addPJ({});return}
+  if(ids.has(curId)){CUR=-1;activate(Math.max(0,Math.min(oldCur-avant,SESS.length-1)),true)}
+  else CUR=SESS.findIndex(s=>s.id===curId);
   chips();persist();
 }
 function setPJ(p){PJ=normalize(p);FH=null;DIRTY=false;$('#dirty').textContent='';rebuild();if(!$('#fiche').hidden)showTab('fiche')}
@@ -1177,7 +1225,14 @@ $('#fdir').onchange=async e=>{const fs=[...e.target.files].filter(f=>/\.json$/i.
 $('#fmodes').onchange=e=>{const t=e.target;if(t.name==='fmode'){FMODE=t.value;persist();showTab('fiche');chips();return}if(t.dataset&&t.dataset.p!=null){SESS[+t.dataset.p].pl=t.checked;persist();planche()}};
 $('#comp').onchange=e=>{if(e.target.name==='cmode'){CMODE=e.target.value;persist();renderComp();return}const i=e.target.dataset&&e.target.dataset.c;if(i==null)return;SESS[+i].cmp=e.target.checked;persist();renderComp()};
 $('#anom').onclick=e=>{if(e.target.closest('[data-close]')&&SESS[CUR]){SESS[CUR].anom=[];showAnom();chips()}};
-$('#pjs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go!=null)activate(+b.dataset.go);else if(b.dataset.x!=null)closePJ(+b.dataset.x)};
+$('#pjs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go!=null)activate(+d.go);else if(d.x!=null)closePJ(+d.x);
+  else if(d.multi!=null){CLOSING=new Set();chips()}
+  else if(d.kAll!=null){CLOSING=new Set(SESS.map(s=>s.id));chips()}
+  else if(d.kNone!=null){CLOSING=new Set();chips()}
+  else if(d.kCancel!=null){CLOSING=null;chips()}
+  else if(d.kDo!=null){if(CLOSING&&CLOSING.size)closeMany([...CLOSING])}};
+$('#pjs').onchange=e=>{const c=e.target;if(!CLOSING||!c.dataset||c.dataset.k==null)return;const s=SESS[+c.dataset.k];if(!s)return;c.checked?CLOSING.add(s.id):CLOSING.delete(s.id);chips()};
 $('#bnew').onclick=()=>{if(SESS[CUR]&&SESS[CUR].neuf&&!DIRTY){flash('Le personnage courant est déjà vide.');return}addPJ({});showTab('crea')};
 $('#fopen').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs)openText(await f.text())};
 addEventListener('beforeunload',e=>{stash();if(SESS.some(x=>x.dirty)){e.preventDefault();e.returnValue=''}});
