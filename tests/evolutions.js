@@ -141,4 +141,21 @@ const lvl = (w, i) => w.eval(`lvl(PJ.atouts[${i}])`);
   verifie('traits : un type personnalisé n’est pas recalculé', w.eval('PJ.atouts[4].niveau_base') === 7);
 }
 
+// ---- Rigger : câblage de contrôle de véhicule (cyberware, 2) et console de commande (1 par véhicule contrôlé)
+{
+  const w = nouveau();
+  ouvre(w, { atouts: [
+    { type: 'Cyberware', nom: 'Câblage rigger', effets: [{ pre: 'cab', qte: 1 }, { pre: 'cold', qte: 1 }] },
+    { type: 'Équipement', nom: 'Console', effets: [{ pre: 'ccr', qte: 3 }] },
+    { type: 'Trait', nom: 'Mauvais type', effets: [{ pre: 'cab', qte: 1 }] } ] });
+  const niv = i => w.eval(`PJ.atouts[${i}].effets.map(e=>e.niveau).join()`);
+  verifie('rigger : câblage 2 niveaux (+ RV cold-sim 1)', niv(0) === '2,1', niv(0));
+  verifie('rigger : console 1 niveau par véhicule (3 véhicules = 3)', niv(1) === '3', niv(1));
+  verifie('rigger : libellés', w.eval('PJ.atouts[0].effets[0].texte') === 'Câblage de contrôle de véhicule' && w.eval('PJ.atouts[1].effets[0].texte') === 'Console de commande pour rigger ×3');
+  const { verifie: v } = require('../outils/verifier.js');
+  const ok = v(JSON.stringify({ format: 'anarchy-pj', atouts: [{ type: 'Cyberware', nom: 'C', niveau_base: 1, perte_essence: 1, effets: [{ pre: 'cab', qte: 1 }] }] }));
+  const ko = v(JSON.stringify({ format: 'anarchy-pj', atouts: [{ type: 'Équipement', nom: 'E', niveau_base: 0, perte_essence: 0, effets: [{ pre: 'cab', qte: 1 }] }] }));
+  verifie('rigger : câblage accepté sur cyberware, signalé ailleurs', ok.valide && !ko.valide, JSON.stringify([ok.valide, ko.valide]));
+}
+
 process.exit(echecs ? 1 : 0);

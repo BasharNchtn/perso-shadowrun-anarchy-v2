@@ -171,21 +171,23 @@ Effets prédéfinis (`pre`) :
 
 | Code | Effet | Niveaux par unité | `qte` max | Réservé aux types |
 |---|---|---|---|---|
-| `ip1` | Initiative physique +1 | 2 | 1 | tous |
-| `ip2` | Initiative physique +2 | 5 | 1 | tous |
-| `ip3` | Initiative physique +3 | 7 | 1 | tous |
-| `ia1` | Initiative astrale/matricielle +1 | 1 | 1 | tous |
-| `ia2` | Initiative astrale/matricielle +2 | 3 | 1 | tous |
-| `ia3` | Initiative astrale/matricielle +3 | 4 | 1 | tous |
+| `ip1` | Initiative physique +1 | 2 | illimité | tous |
+| `ip2` | Initiative physique +2 | 5 | illimité | tous |
+| `ip3` | Initiative physique +3 | 7 | illimité | tous |
+| `ia1` | Initiative astrale/matricielle +1 | 1 | illimité | tous |
+| `ia2` | Initiative astrale/matricielle +2 | 3 | illimité | tous |
+| `ia3` | Initiative astrale/matricielle +3 | 4 | illimité | tous |
 | `maint` | Sort maintenu supplémentaire | 2 | 2 | tous |
 | `esp` | Esprit supplémentaire | 3 | 1 | tous |
-| `foc` | Focus d’arme | 1 | 1 | tous |
-| `cold` | RV Cold-sim | 1 | 1 | tous |
-| `hot` | RV Cold-sim et Hot-sim | 3 | 1 | tous |
+| `foc` | Focus d’arme | 1 | illimité | tous |
+| `cold` | RV Cold-sim | 1 | illimité | tous |
+| `hot` | RV Cold-sim et Hot-sim | 3 | illimité | tous |
+| `cab` | Câblage de contrôle de véhicule | 2 | illimité | Cyberware |
+| `ccr` | Console de commande pour rigger | 1 | illimité | tous |
 | `fw` | Firewall | 1 | 5 | Cyberdeck, Cyberware, Équipement |
 | `att` | Attaque | 1 | 5 | Cyberdeck |
-| `int` | Équipement intégré | 1 | 1 | tous |
-| `nar` | Effet narratif | 1 | 1 | tous |
+| `int` | Équipement intégré | 1 | illimité | tous |
+| `nar` | Effet narratif | 1 | illimité | tous |
 | `vap` | Autopilote | 1 | 6 | Véhicule, Drone |
 | `vman` | Maniabilité | 1 | 3 | Véhicule, Drone |
 | `vvit` | Vitesse | 1 | 3 | Véhicule, Drone |

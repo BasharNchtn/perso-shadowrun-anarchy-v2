@@ -134,13 +134,17 @@ Tous les maximums « max » ci-dessous valent **par atout**. Le coût de ces eff
 | Focus d'arme (effet narratif) | 1 | |
 | RV Cold-sim | 1 | |
 | RV Cold-sim et Hot-sim | 3 | |
+| Câblage de contrôle de véhicule (permet de plonger dans un véhicule ou un drone) | 2 | |
+| Console de commande pour rigger (une par véhicule ou drone contrôlé) | 1 par véhicule | |
 | Firewall +1 | 1 par point | 5 |
 | Attaque +1 | 1 par point | 5 |
 | Effet narratif | 1 | |
 | Équipement intégré | 1 (+ coût de l'équipement) | |
 | Effet personnalisé | coût saisi | |
 
-Restrictions : Firewall ne concerne que les cyberdecks, le cyberware et les équipements de type appareil. Attaque ne concerne que les cyberdecks.
+**Rigger** : le câblage de contrôle de véhicule est un effet de cyberware (2 niveaux). Il permet de plonger dans un véhicule, mais exige de pouvoir accéder à la RV : on ajoute en général aussi l'effet RV Cold-sim ou RV Cold-sim et Hot-sim. La console de commande pour rigger s'ajoute plutôt à un équipement ; elle coûte 1 niveau par véhicule ou drone contrôlé (quantité = nombre de véhicules).
+
+Restrictions : Firewall ne concerne que les cyberdecks, le cyberware et les équipements de type appareil. Attaque ne concerne que les cyberdecks. Le câblage de contrôle de véhicule ne concerne que le cyberware.
 
 **Cyberdeck** : un cyberdeck a de base Firewall 1 et Attaque 0 (valeurs fixes). On les augmente avec les effets « Firewall +1 » et « Attaque +1 » (1 niveau par point, maximum 5 pour chacun).
 

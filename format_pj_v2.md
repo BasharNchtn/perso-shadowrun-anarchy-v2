@@ -98,6 +98,8 @@ Un effet est de l'un des trois types suivants.
 | `esp` | Esprit invoqué supplémentaire | 3 | 1 |
 | `foc` | Focus d'arme (narratif) | 1 | |
 | `cold`, `hot` | RV Cold-sim, RV Cold-sim et Hot-sim | 1, 3 | |
+| `cab` | Câblage de contrôle de véhicule (cyberware) | 2 | |
+| `ccr` | Console de commande pour rigger (une par véhicule contrôlé, `qte` = nombre de véhicules) | 1 par véhicule | |
 | `fw` | Firewall +1 (cyberdeck, cyberware, équipement) | 1 par point | 5 |
 | `att` | Attaque +1 (cyberdeck) | 1 par point | 5 |
 | `int` | Équipement intégré | 1 (+ coût de l'équipement) | |

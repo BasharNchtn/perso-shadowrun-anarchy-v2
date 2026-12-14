@@ -1265,6 +1265,8 @@
                 "foc",
                 "cold",
                 "hot",
+                "cab",
+                "ccr",
                 "fw",
                 "att",
                 "int",
@@ -1964,6 +1966,40 @@
               "required": [
                 "ref"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Cyberware"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "cab"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },

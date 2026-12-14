@@ -166,7 +166,7 @@ function valeurs() {
   L.push('', 'Un autre type exige `"type_perso": true` (alors `niveau_base` et `perte_essence` sont saisis). Ces deux valeurs sont fixées par l\'appli pour les types de la liste.', '');
   L.push('### Effets d\'atouts', '', 'Un effet a l\'une de ces trois formes : `{"pre": "<code>", "qte": 1}` (effet prédéfini), `{"bonus": {...}}` (bonus typé) ou `{"texte": "...", "niveau": 2}` (effet personnalisé, coût saisi). Le niveau des deux premières formes est calculé par l\'appli.', '');
   L.push('Effets prédéfinis (`pre`) :', '', '| Code | Effet | Niveaux par unité | `qte` max | Réservé aux types |', '|---|---|---|---|---|');
-  for (const e of efp.filter(x => x.id)) L.push(`| \`${e.id}\` | ${e.t} | ${e.n} | ${e.max === undefined ? '1' : e.max === 'S' ? 'structure' : e.max} | ${e.only ? e.only.join(', ') : 'tous'} |`);
+  for (const e of efp.filter(x => x.id)) L.push(`| \`${e.id}\` | ${e.t} | ${e.n} | ${e.max === undefined ? 'illimité' : e.max === 'S' ? 'structure' : e.max} | ${e.only ? e.only.join(', ') : 'tous'} |`);
   L.push('', 'Effet narratif (`nar`) : le champ `texte` décrit l\'effet (conservé tel quel). Le premier effet `nar` d\'un atout de type ' + narr.join(', ') + ' est **inclus sans coût** (niveau 0) ; tout autre effet narratif coûte 1 niveau.');
   const mapType = e => e.k === 'rra' ? 'rr_attribut' : e.k;
   L.push('', 'Bonus typés (`bonus.type`) et leur coût :', '');
