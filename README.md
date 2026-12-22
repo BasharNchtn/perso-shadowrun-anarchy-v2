@@ -124,6 +124,29 @@ Aucune ressource externe n'est chargée : la police de caractères est embarqué
 
 **Attention :** le stockage local du navigateur n'est pas un système de sauvegarde. Pour conserver durablement un personnage ou le transférer sur un autre ordinateur, il faut conserver son fichier JSON.
 
+### Ouvrir un personnage depuis une autre page
+
+Une page web peut ouvrir l'application **dans un nouvel onglet** (ou un cadre) et lui envoyer un personnage, comme si le fichier JSON avait été choisi avec le bouton **Ouvrir**. L'application ne fait rien de particulier si elle est ouverte normalement.
+
+Échange de messages (`postMessage`) :
+
+1. L'application envoie `{ type: 'anarchy-pret' }` à la page qui l'a ouverte, quand elle a fini de démarrer.
+2. La page répond `{ type: 'anarchy-ouvrir', nom: 'mon-perso', json: '<contenu du fichier JSON, sous forme de texte>' }`.
+3. L'application ouvre le personnage et répond `{ type: 'anarchy-ouvert', nom: 'mon-perso', ok: true }` (`ok: false` si le fichier est refusé ; `conserve: true` si des modifications non enregistrées ont été conservées).
+
+Exemple, côté page :
+
+```js
+const app = window.open('https://basharnchtn.github.io/perso-shadowrun-anarchy-v2/');
+addEventListener('message', async e => {
+  if (e.source !== app || e.data?.type !== 'anarchy-pret') return;
+  const json = await (await fetch('persos/mon-perso.json')).text();
+  app.postMessage({ type: 'anarchy-ouvrir', nom: 'mon-perso', json }, e.origin);
+});
+```
+
+Les messages ne sont acceptés que de la page qui a ouvert l'application. Le `nom` sert à retrouver le personnage lors d'une réouverture : s'il n'a pas de modification non enregistrée, il est rechargé depuis la page ; sinon ses modifications sont conservées. Le contenu reste dans le navigateur : rien n'est envoyé à GitHub.
+
 ## Documentation
 
 - [`generer_un_personnage.md`](generer_un_personnage.md) : guide pour générer un fichier JSON depuis un autre programme ou une IA.

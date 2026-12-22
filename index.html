@@ -1246,4 +1246,26 @@ addEventListener('beforeunload',e=>{stash();if(SESS.some(x=>x.dirty)){e.preventD
   restoreHandles()
 }
 
+/* Ouverture d'un personnage envoyé par la page qui a ouvert l'application (onglet ou cadre) */
+{
+  const CLE='anarchy-src';
+  const sources=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'{}')}catch(e){return{}}};
+  const hote=window.opener||(window.parent!==window?window.parent:null);
+  addEventListener('message',e=>{
+    const d=e.data;
+    if(!hote||e.source!==hote)return;
+    if(!d||d.type!=='anarchy-ouvrir'||typeof d.nom!=='string'||typeof d.json!=='string')return;
+    stash();
+    const cle=e.origin+'|'+d.nom,map=sources(),k=SESS.findIndex(s=>s.id===map[cle]);
+    if(k>=0){
+      if(SESS[k].dirty){activate(k);flash('« '+d.nom+' » : modifications non enregistrées conservées.');
+        e.source.postMessage({type:'anarchy-ouvert',nom:d.nom,ok:true,conserve:true},e.origin);return}
+      closeMany([SESS[k].id]);
+    }
+    const ok=openText(d.json);
+    if(ok){map[cle]=SESS[CUR].id;try{localStorage.setItem(CLE,JSON.stringify(map))}catch(x){}}
+    e.source.postMessage({type:'anarchy-ouvert',nom:d.nom,ok},e.origin);
+  });
+  if(hote)hote.postMessage({type:'anarchy-pret'},'*');
+}
 </script></body></html>
