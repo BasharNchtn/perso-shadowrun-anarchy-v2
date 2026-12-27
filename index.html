@@ -875,10 +875,13 @@ function showTab(t){
 }
 /* Plusieurs personnages ouverts en même temps : PJ, FH et DIRTY désignent toujours le personnage actif ;
    les autres sont rangés dans SESS (stash() recopie l'actif dans SESS avant tout changement). */
+/* ?fiche=nom : un seul personnage, avec son propre stockage */
+const SOLO=new URLSearchParams(location.search).get('fiche')||'';
+const CLEF=k=>SOLO?k+':'+SOLO:k;
 function stash(){const s=SESS[CUR];if(s){s.pj=PJ;s.fh=FH;s.dirty=DIRTY}}
 function persist(){
   clearTimeout(SAVE_T);
-  try{stash();localStorage.setItem('anarchy-pjs',JSON.stringify({cur:CUR,mode:CMODE,fmode:FMODE,list:SESS.map(s=>({id:s.id,dirty:!!s.dirty,cmp:s.cmp!==false,pl:s.pl!==false,pj:JSON.parse(SER(s.pj))}))}))}catch(e){}
+  try{stash();localStorage.setItem(CLEF('anarchy-pjs'),JSON.stringify({cur:CUR,mode:CMODE,fmode:FMODE,list:SESS.map(s=>({id:s.id,dirty:!!s.dirty,cmp:s.cmp!==false,pl:s.pl!==false,pj:JSON.parse(SER(s.pj))}))}))}catch(e){}
   SESS.forEach(s=>{if(s.fh&&s.fhSaved!==s.fh){s.fhSaved=s.fh;Promise.resolve().then(()=>HSTORE.put(s.id,s.fh)).catch(()=>{})}})
 }
 /* Noms affichés : si plusieurs personnages ouverts portent le même pseudo (versions d'un même personnage),
@@ -1237,8 +1240,8 @@ $('#bnew').onclick=()=>{if(SESS[CUR]&&SESS[CUR].neuf&&!DIRTY){flash('Le personna
 $('#fopen').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs)openText(await f.text())};
 addEventListener('beforeunload',e=>{stash();if(SESS.some(x=>x.dirty)){e.preventDefault();e.returnValue=''}});
 {
-  let rest=null;try{rest=JSON.parse(localStorage.getItem('anarchy-pjs')||'null')}catch(e){}
-  if(!rest){try{const o=JSON.parse(localStorage.getItem('anarchy-pj')||'null');if(o)rest={cur:0,list:[{pj:o}]}}catch(e){}}
+  let rest=null;try{rest=JSON.parse(localStorage.getItem(CLEF('anarchy-pjs'))||'null')}catch(e){}
+  if(!rest&&!SOLO){try{const o=JSON.parse(localStorage.getItem('anarchy-pj')||'null');if(o)rest={cur:0,list:[{pj:o}]}}catch(e){}}
   ((rest&&Array.isArray(rest.list))?rest.list:[]).forEach(e=>{try{if(e&&e.pj&&e.pj.format==='anarchy-pj'){migrate(e.pj);addPJ(e.pj,null,e.dirty,e.id);if(e.cmp===false)SESS[SESS.length-1].cmp=false;if(e.pl===false)SESS[SESS.length-1].pl=false}}catch(x){}});
   if(!SESS.length)addPJ({});else if(rest.cur>0&&rest.cur<SESS.length)activate(rest.cur);
   if(rest&&rest.mode)CMODE=rest.mode;
@@ -1248,7 +1251,7 @@ addEventListener('beforeunload',e=>{stash();if(SESS.some(x=>x.dirty)){e.preventD
 
 /* Ouverture d'un personnage envoyé par la page qui a ouvert l'application (onglet ou cadre) */
 {
-  const CLE='anarchy-src';
+  const CLE=CLEF('anarchy-src');
   const sources=()=>{try{return JSON.parse(localStorage.getItem(CLE)||'{}')}catch(e){return{}}};
   const hote=window.opener||(window.parent!==window?window.parent:null);
   addEventListener('message',e=>{
@@ -1263,6 +1266,7 @@ addEventListener('beforeunload',e=>{stash();if(SESS.some(x=>x.dirty)){e.preventD
       closeMany([SESS[k].id]);
     }
     const ok=openText(d.json);
+    if(ok&&SOLO)closeMany(SESS.filter((x,i)=>i!==CUR).map(x=>x.id));
     if(ok){map[cle]=SESS[CUR].id;try{localStorage.setItem(CLE,JSON.stringify(map))}catch(x){}}
     e.source.postMessage({type:'anarchy-ouvert',nom:d.nom,ok},e.origin);
   });
