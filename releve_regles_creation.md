@@ -93,7 +93,7 @@ Un métatype « Personnalisé » permet de saisir les maximums à la main.
 
 | Type | Niveau de base | Perte d'Essence |
 |---|---|---|
-| Éveil | 1 ou plus (libre) | |
+| Éveil | 0 (les capacités sont des effets) | |
 | Cyberware | 1 | −1 |
 | Bioware | 2 | −0,5 |
 | Pouvoir d'adepte | 1 | |
@@ -276,3 +276,4 @@ Le type d'arme **fixe** la VD et les portées (Contact / Courte / Moyenne / Long
 - **Enchantement** [VOL] : dissipation, sorts de combat, de détection, d'illusion, de manipulation, de santé.
 - **Technomancie** [LOG] : compilation, décompilation, formes complexes.
 - Atout conditionnel : ses effets sont signalés par un repère (①, ②…). RR permanents : pastille pleine ; conditionnels : pastille de même taille avec le numéro de l'atout ; couleur du type d'atout ; tous les points conditionnels sont affichés, le plafond de 3 s'applique au jet.
+- Éveil : niveau de base 0 ; effets possibles : Sorcellerie 1, Conjuration 2, Adepte 1, Perception astrale 1, Perception et projection 2, Masque chamanique −1 (niveau minimal 1 avec le masque), effet personnalisé (niveau libre, même négatif). Un seul Éveil par personnage ; le masque exige un niveau d'au moins 2 sans lui ; « Perception et projection » exclut « Perception astrale ». VD et portées d'un atout lié à sa propre arme : toujours permanentes.

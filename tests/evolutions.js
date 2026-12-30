@@ -24,11 +24,11 @@ const lvl = (w, i) => w.eval(`lvl(PJ.atouts[${i}])`);
     { type: 'Éveil', nom: 'Magie', niveau_base: 1, effets: [nar('Aura visible')] },
     { type: 'Mutation', type_perso: true, nom: 'Peau', niveau_base: 1, perte_essence: 0, effets: [nar('Tatouages')] }
   ] });
-  const base = [1, 1, 0, 2, 1, 0, 1, 1];            // niveaux de base (imposés par ATYPES, sauf l'Éveil et le type personnalisé fixés ici)
-  const attendu = [1, 2, 0, 2, 1, 1, 2, 2];          // + 1 par effet narratif non inclus
+  const base = [1, 1, 0, 2, 1, 0, 0, 1];            // niveaux de base (Éveil toujours à 0 ; type personnalisé fixé ici)
+  const attendu = [1, 2, 0, 2, 1, 1, 1, 2];          // + 1 par effet narratif non inclus
   verifie('niveaux : le premier effet narratif est gratuit pour Cyberware, Trait, Bioware et Pouvoir d’adepte', JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7].map(i => lvl(w, i))) === JSON.stringify(attendu), JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7].map(i => lvl(w, i))));
   verifie('un deuxième effet narratif coûte 1 niveau', lvl(w, 1) === 2);
-  verifie('Équipement, Éveil et type personnalisé : l’effet narratif coûte 1 niveau', lvl(w, 5) === 1 && lvl(w, 6) === 2 && lvl(w, 7) === 2);
+  verifie('Équipement, Éveil et type personnalisé : l’effet narratif coûte 1 niveau', lvl(w, 5) === 1 && lvl(w, 6) === 1 && lvl(w, 7) === 2);
   w.eval("PJ.atouts[0].effets=[]"); verifie('sans effet narratif : niveau de base seul', lvl(w, 0) === 1);
   w.close();
 }
@@ -62,7 +62,7 @@ const lvl = (w, i) => w.eval(`lvl(PJ.atouts[${i}])`);
   t.value = 'Charisme surnaturel'; t.dispatchEvent(new w.Event('input', { bubbles: true }));
   verifie('modification du texte conservée', w.eval('PJ.atouts[0].effets[0].texte') === 'Charisme surnaturel' && lvl(w, 0) === 0);
   w.eval('PJ.atouts[1].effets=[{pre:"nar",qte:1,texte:"Aura",niveau:1}]'); w.eval('rebuild()');
-  verifie('hors types inclus : le niveau affiché de l’effet narratif est 1', lvl(w, 1) === 2 && /Effet narratif :/.test(doc.querySelector('#form [data-row="atouts.1"]').textContent));
+  verifie('hors types inclus : le niveau affiché de l’effet narratif est 1', lvl(w, 1) === 1 && /Effet narratif :/.test(doc.querySelector('#form [data-row="atouts.1"]').textContent));
   w.close();
 }
 // ---- Limites désactivées : plus de « reste », seulement le total dépensé et sa part du niveau Runner

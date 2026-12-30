@@ -238,14 +238,20 @@ const VSTATIDS=['vap','vman','vvit','vbl','vvol','fw','att'];
 const NARR_INCLUS=['Trait','Cyberware','Bioware',"Pouvoir d'adepte"];
 const narInc=a=>NARR_INCLUS.includes(a.type)&&!a.type_perso?(a.effets||[]).findIndex(e=>e.pre==='nar'):-1;
 const effNiv=(a,j)=>j===narInc(a)?0:(((a.effets||[])[j]||{}).niveau||0);
-const lvl=a=>(a.niveau_base||0)+(a.effets||[]).reduce((t,e,j)=>t+effNiv(a,j),0)+vLvl(a);
+const lvl=a=>((n,m)=>m?Math.max(1,n):n)(lvl0(a),a.type==='Éveil'&&(a.effets||[]).some(e=>e.pre==='masq')),lvl0=a=>(a.niveau_base||0)+(a.effets||[]).reduce((t,e,j)=>t+effNiv(a,j),0)+vLvl(a);
 const TC={trait:'#E8710A',"pouvoir d'adepte":'#7C3AED'},TP=['#0F766E','#BE123C','#A16207','#2563EB'];
 const tcol=t=>{if(!t)return null;const k=norm(t);return TC[k]||TP[[...k].reduce((a,c)=>a+c.charCodeAt(0),0)%TP.length]};
 const RRT=`<table class=rrt><tr><th>RR</th><th class=c1>Faible</th><th class=c2>Normal</th><th class=c3>Fort</th><th class=c4>Extrême</th></tr><tr><td>0</td><td class=c1>1 dé</td><td class=c2>2 dés</td><td class=c3>4 dés</td><td class=c4>6+ dés</td></tr><tr><td>1</td><td class=c1>3 dés</td><td class=c2>5 dés</td><td class=c3>7 dés</td><td class=c4>10+ dés</td></tr><tr><td>2</td><td class=c1>5 dés</td><td class=c2>8 dés</td><td class=c3>11 dés</td><td class=c4>13+ dés</td></tr><tr><td>3</td><td class=c1>8 dés</td><td class=c2>12 dés</td><td class=c3>15 dés</td><td class=c4>N/A</td></tr></table>`;
 let PORT=null;
 
 const COND=a=>a.conditionnel??['Équipement','Véhicule','Drone'].includes(a.type);
-const condOK=a=>(a.effets||[]).some(e=>e.bonus||e.jet);
+const efOK=(a,x)=>{if(a.type!=='Éveil')return !x.only||x.only.includes(a.type);
+  if(!x.id&&!x.k)return true; // effet personnalisé
+  if(!x.only||!x.only.includes('Éveil'))return false;
+  const has=id=>(a.effets||[]).some(e=>e.pre===id);
+  if(has(x.id)||(x.id==='perc'&&has('proj')))return false;
+  return x.id!=='masq'||lvl(a)>=2};
+const condOK=a=>(a.effets||[]).some(e=>e.jet||(e.bonus&&!(a._w&&['vd','portee'].includes(e.bonus.type))));
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const paint=(D,h)=>h.replace(/[①-⑳]/g,c=>{const a=[...(D.atouts||[]),...(D.vehs||[]).map(v=>v.a)].find(a=>a._mk===c),k=a&&tcol(a.type);return k?`<span style="color:${k}">${c}</span>`:c});
 function derive(p){
@@ -273,9 +279,9 @@ function derive(p){
     for(const e of a.effets||[]){const b=e.bonus;if(!b)continue;const n=b.valeur||1;
       if(b.type==='rr'){const c=norm(b.competence||'');if(b.specialisation){const k=c+'|'+loose(b.specialisation);rrS[k]=(rrS[k]||0)+n;rrSn[k]={comp:c,nom:b.specialisation};if(mk)mc['s|'+k]=(mc['s|'+k]||'')+mk.repeat(n);else{pS[k]=(pS[k]||0)+n;pm['s|'+k]=(pm['s|'+k]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}else{rrC[c]=(rrC[c]||0)+n;if(mk)mc['c|'+c]=(mc['c|'+c]||'')+mk.repeat(n);else{pC[c]=(pC[c]||0)+n;pm['c|'+c]=(pm['c|'+c]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}}
       else if(b.type==='rr_attribut'){rrA[b.attribut]=(rrA[b.attribut]||0)+n;if(mk)mc['a|'+b.attribut]=(mc['a|'+b.attribut]||'')+mk.repeat(n);else{pA[b.attribut]=(pA[b.attribut]||0)+n;pm['a|'+b.attribut]=(pm['a|'+b.attribut]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}
-      else if(b.type==='vd'){if(a._w){a._w.bonus+=n;if(mk){a._w.cb=(a._w.cb||0)+n;a._w.cmk=(a._w.cmk||'')+mk}}else vds.push({n,mk,cible:b.cible||'',src:e.texte})}
+      else if(b.type==='vd'){if(a._w)a._w.bonus+=n;else vds.push({n,mk,cible:b.cible||'',src:e.texte})}
       else if(b.type==='armure'){const m=b.portee==='mental',t=b.portee==='tous';if(!m){const k=a._armOnly?'armP':'phys';bon[k]+=n;if(mk){cb[k]+=n;mark('arm',mk)}}if(m||t){bon.ment+=n;if(mk){cb.ment+=n;mark('arm',mk)}}}
-      else if(b.type==='portee'){if(!a._w)pts.push({n,mk,cible:b.cible||'',rang:b.rang,src:e.texte});else if(mk)later(a._w,b.rang,n,e.texte,mk);else upP(a._w,b.rang,n,e.texte)}
+      else if(b.type==='portee'){if(!a._w)pts.push({n,mk,cible:b.cible||'',rang:b.rang,src:e.texte});else upP(a._w,b.rang,n,e.texte)}
       else if(b.type==='case'){bon.cases[b.gravite]=(bon.cases[b.gravite]||0)+n;if(mk){cb.cases[b.gravite]+=n;mark('case',mk)}}
     }
   }
@@ -286,6 +292,11 @@ function derive(p){
     for(const x of cands)if(!x.builtin&&(spOk(x.spec,tl)||near(strip(x.nom),tn))||(x.builtin&&x.spec===tl)){hit=true;if(d.mk)late.push(()=>{x.cp=x.cp||[...(x.ports||['','','',''])];upP(x,d.rang,d.n,d.src,'cp');x.pmk=(x.pmk||'')+d.mk});else upP(x,d.rang,d.n,d.src)}
     if(!hit)W.push(`« ${d.src} » : amélioration de portée non rattachée à une arme.`)}
   late.forEach(f=>f());
+  const ev=(p.atouts||[]).filter(a=>a.type==='Éveil');
+  if(ev.length>1)W.push('Un seul atout d’Éveil est autorisé par personnage.');
+  ev.forEach(a=>{const h=id=>(a.effets||[]).some(e=>e.pre===id);
+    if(h('perc')&&h('proj'))W.push('Éveil : la perception astrale est déjà incluse dans « Perception et projection ».');
+    if(h('masq')&&(a.effets||[]).reduce((t,e,j)=>t+(e.pre==='masq'?0:effNiv(a,j)),a.niveau_base||0)<2)W.push('Éveil : le masque chamanique demande un niveau d’au moins 2 sans lui.')});
   const jets=[],nbC={},star=a=>{const k=tcol(a.type)||'#8a4b00';nbC[k]=(nbC[k]||0)+1;return `<span style="color:${k}">${'✦'.repeat(nbC[k])}</span>`};(p.atouts||[]).forEach(a=>{if(a.actif!==false)(a.effets||[]).forEach(f=>{if(f.pre==='nar'&&f.jet)jets.push({...f.jet,s:star(a),atout:a.nom||'',texte:f.texte||'',mk:a._mk||''})})});
   /* compétences : RR cumulés (compétence + spécialisation + attribut) */
   const used=new Set(),comps=[];
@@ -391,7 +402,7 @@ const NIVK=['nuyens','nb_attributs_max','indice_max_competence','rr_max_competen
 const NIVL=['Nuyens de départ','Attributs au maximum','Indice max d’une compétence','RR max sur une compétence','RR max sur une spécialisation'];
 const VIE=['Train de vie squatter','Train de vie bas','Train de vie moyen','Train de vie élevé'];
 const CATEG={arme:'Arme',arme_specialiste:'Arme de spécialiste',sort:'Sort',forme_complexe:'Forme complexe'};
-const ATYPES=[['Éveil',1,0],['Cyberware',1,1],['Bioware',2,.5],["Pouvoir d'adepte",1,0],['Équipement',0,0],['Cyberdeck',1,0],['Véhicule',1,0],['Drone',1,0],['Contact',0,0],['Trait',0,0],['Initiation (magie)',3,0]];
+const ATYPES=[['Éveil',0,0],['Cyberware',1,1],['Bioware',2,.5],["Pouvoir d'adepte",1,0],['Équipement',0,0],['Cyberdeck',1,0],['Véhicule',1,0],['Drone',1,0],['Contact',0,0],['Trait',0,0],['Initiation (magie)',3,0]];
 const STK={Cyberdeck:['firewall','attaque'],'Véhicule':['autopilote','structure','maniabilite','vitesse','blindage'],Drone:['autopilote','structure','maniabilite','vitesse','blindage']};
 const VMOD=[
 {id:'micro',k:'Drone',nom:'Microdrone',s:0,m:10,v:0,micro:1,arme:'aucune',note:'avantage en Furtivité (discrétion physique)'},
@@ -453,7 +464,7 @@ const spFull=s=>s.nom&&norm(s.nom)==='arme exotique'&&s.detail?`${s.nom} (${s.de
 const wSpec=w=>w.specialisation||'';
 const spOk=(spec,t)=>!!spec&&(spec===t||spec.startsWith(t+' ('));
 const GRAV=[['legere','légère',3],['grave','grave',6],['incap','incapacitante',6]];
-const EFP=[{l:'RR sur une spécialisation (2 par RR, max 3)',k:'rr',spe:1},{l:'RR sur une compétence (5 par RR, max 1)',k:'rr'},{l:'RR sur un attribut (10 par RR, max 1)',k:'rra'},{l:'VD + (1 par +1, max 2)',k:'vd'},{l:'Armure + (1 par +1, max 1 ; tous dommages 2)',k:'armure'},{l:'Case de blessure supplémentaire (légère 3, grave 6, max 1 chacune)',k:'case'},
+const EFP=[{id:'sorc',l:'Sorcellerie (1)',t:'Sorcellerie',n:1,max:1,only:['Éveil']},{id:'conj',l:'Conjuration (2)',t:'Conjuration',n:2,max:1,only:['Éveil']},{id:'adep',l:'Adepte (1)',t:'Adepte',n:1,max:1,only:['Éveil']},{id:'perc',l:'Perception astrale (1)',t:'Perception astrale',n:1,max:1,only:['Éveil']},{id:'proj',l:'Perception et projection astrales (2)',t:'Perception et projection astrales',n:2,max:1,only:['Éveil']},{id:'masq',l:'Masque chamanique (-1)',t:'Masque chamanique',n:-1,max:1,only:['Éveil']},{l:'RR sur une spécialisation (2 par RR, max 3)',k:'rr',spe:1},{l:'RR sur une compétence (5 par RR, max 1)',k:'rr'},{l:'RR sur un attribut (10 par RR, max 1)',k:'rra'},{l:'VD + (1 par +1, max 2)',k:'vd'},{l:'Armure + (1 par +1, max 1 ; tous dommages 2)',k:'armure'},{l:'Case de blessure supplémentaire (légère 3, grave 6, max 1 chacune)',k:'case'},
 
 {id:'ip1',l:'Initiative physique niv. 1 (2)',t:'Initiative physique +1',n:2},{id:'ip2',l:'Initiative physique niv. 2 (5)',t:'Initiative physique +2',n:5},{id:'ip3',l:'Initiative physique niv. 3 (7)',t:'Initiative physique +3',n:7},
 
@@ -602,7 +613,7 @@ function normalize(p){
   out.forEach(c=>{c.specialites=c.specialites||[];c.indice=c.indice||0;if(c.actif===undefined)c.actif=true;c.specialites.forEach(s=>{if(s.actif===undefined)s.actif=true})});
   p.competences=out;p.competences.forEach(c=>c.specialites.forEach(s=>{if(norm(s.nom||'')==='formes compexes')s.nom='formes complexes'}));
   p.contacts=p.contacts||[];p.connaissances=p.connaissances||[];p.atouts=p.atouts||[];
-  p.atouts.forEach(migVeh);p.atouts.forEach(migDeck);p.atouts.forEach(a=>{const pr=ATYPES.find(x=>x[0]===a.type);if(pr&&!a.type_perso&&!['Éveil','Trait'].includes(a.type)){a.niveau_base=pr[1];a.perte_essence=pr[2]}});p.atouts.forEach(a=>{if(a.vehicule){a.vehicule.base=Object.assign({structure:4,maniabilite:4,vitesse:4},a.vehicule.base);}});p.atouts.forEach(syncVeh);p.armes=p.armes||[];p.armes.forEach(w=>wtNorm(w,p));syncRefs(p);p.atouts.forEach(a=>(a.effets||[]).forEach(fixEf));
+  p.atouts.forEach(migVeh);p.atouts.forEach(migDeck);p.atouts.forEach(a=>{const pr=ATYPES.find(x=>x[0]===a.type);if(pr&&!a.type_perso&&a.type!=='Trait'){a.niveau_base=pr[1];a.perte_essence=pr[2]}});p.atouts.forEach(a=>{if(a.vehicule){a.vehicule.base=Object.assign({structure:4,maniabilite:4,vitesse:4},a.vehicule.base);}});p.atouts.forEach(syncVeh);p.armes=p.armes||[];p.armes.forEach(w=>wtNorm(w,p));syncRefs(p);p.atouts.forEach(a=>(a.effets||[]).forEach(fixEf));
   autoTraits(p);
   p.equipement=p.equipement||[{nom:'Faux SIN',actif:true,offert:true},{nom:'Commlink',actif:true,offert:true}];
   {const L=Array.isArray(p.armures)?p.armures:[];
@@ -647,6 +658,7 @@ const Sl=(p,o,s)=>`<select data-p="${p}">${opt(o,s)}</select>`;
 const F=(l,h,c)=>`<div${c?` class=${c}`:''}><label class=f>${l}</label>${h}</div>`;
 
 function buildForm(){
+  derive(PJ);
   const p=PJ,I=p.identite,custom=!META[I.metatype],mx=maxOf(p);
   const ident=`<section><h2>Identité</h2><div class=g2>
 ${F('Pseudo',In('identite.pseudo'))}${F('Nom',In('identite.nom'))}
@@ -700,13 +712,13 @@ else body=`<input class=n data-p="${pre}.texte" type=text placeholder="Effet (te
     const inf=x?`<div class=m>${x.arme==='aucune'?'Aucune monture d’arme':'Une monture d’arme incluse'+(x.arme?` (${x.arme} au maximum)`:'')}${x.note?' · '+x.note:''}</div>`:'';
     return `<div class="row sp ef">${sel}${st}</div>${inf?`<div class="row sp">${inf}</div>`:''}`};
 
-  const atRow=(a,i)=>{const pr=ATYPES.find(x=>x[0]===a.type),cu=a.type_perso||(a.type&&!pr),sk=STK[a.type],fxB=pr&&!cu&&a.type!=='Éveil'&&(a.type==='Trait'||a.niveau_base===pr[1]),fxE=pr&&!cu&&(a.perte_essence||0)===pr[2];
-    return `<div class=cb data-row="atouts.${i}"><div class=row>${Ck(`atouts.${i}.actif`)}<select class=ty data-act=atype data-i=${i}>${opt([['','— type —'],...ATYPES.map(x=>[x[0],x[0]]),['__autre','Personnalisé…']],cu?'__autre':(a.type||''))}</select>${cu?`<input class=ty data-p="atouts.${i}.type" type=text placeholder="Type" value="${esc(a.type||'')}">`:''}${a.type==='Équipement'?`<select class=nm data-act=aref data-i=${i}>${arefOpts(PJ,a)}</select>`:`<input class=nm data-p="atouts.${i}.nom" type=text placeholder="Nom de l’atout" value="${esc(a.nom)}">`}${condOK(a)?`<label class=mini><input type=checkbox data-p="atouts.${i}.conditionnel"${COND(a)?' checked':''}> À activer</label>`:''}${fxB?`<span class=mini>base</span><b>${a.niveau_base}</b>`:`<span class=mini>base</span>${Nu(`atouts.${i}.niveau_base`,-10,30,1)}`}${fxE?(pr[2]?`<span class=mini>ess.</span><b>−${pr[2]}</b>`:''):`<span class=mini>ess.</span>${Nu(`atouts.${i}.perte_essence`,0,6,.25)}`}<span class=rdv data-v="atout.${i}.niv"></span><span class=cv data-v="atout.${i}.cost"></span><button class=btn data-act=delatout data-i=${i}>✕</button></div>
+  const atRow=(a,i)=>{const pr=ATYPES.find(x=>x[0]===a.type),cu=a.type_perso||(a.type&&!pr),sk=STK[a.type],fxB=pr&&!cu&&(a.type==='Trait'||a.niveau_base===pr[1]),fxE=pr&&!cu&&(a.perte_essence||0)===pr[2];
+    return `<div class=cb data-row="atouts.${i}"><div class=row>${Ck(`atouts.${i}.actif`)}<select class=ty data-act=atype data-i=${i}>${opt([['','— type —'],...ATYPES.filter(x=>x[0]!=='Éveil'||a.type==='Éveil'||!PJ.atouts.some(o=>o.type==='Éveil')).map(x=>[x[0],x[0]]),['__autre','Personnalisé…']],cu?'__autre':(a.type||''))}</select>${cu?`<input class=ty data-p="atouts.${i}.type" type=text placeholder="Type" value="${esc(a.type||'')}">`:''}${a.type==='Équipement'?`<select class=nm data-act=aref data-i=${i}>${arefOpts(PJ,a)}</select>`:`<input class=nm data-p="atouts.${i}.nom" type=text placeholder="Nom de l’atout" value="${esc(a.nom)}">`}${condOK(a)?`<label class=mini><input type=checkbox data-p="atouts.${i}.conditionnel"${COND(a)?' checked':''}> À activer</label>`:''}${fxB?`<span class=mini>base</span><b>${a.niveau_base}</b>`:`<span class=mini>base</span>${Nu(`atouts.${i}.niveau_base`,-10,30,1)}`}${fxE?(pr[2]?`<span class=mini>ess.</span><b>−${pr[2]}</b>`:''):`<span class=mini>ess.</span>${Nu(`atouts.${i}.perte_essence`,0,6,.25)}`}<span class=rdv data-v="atout.${i}.niv"></span><span class=cv data-v="atout.${i}.cost"></span><button class=btn data-act=delatout data-i=${i}>✕</button></div>
 ${a.vehicule?vEd(a,i):''}${a.type==='Cyberdeck'?`<div class="row sp ef"><span class=mini>Programmes (un par ligne)</span><textarea class=n data-l="atouts.${i}.programmes" style="height:44px">${esc((a.programmes||[]).join('\n'))}</textarea></div>`:''}${a.type==='Cyberdeck'&&!a.stats?`<div class="row sp"><div class=st><span>Firewall <i>${vStats(a).firewall}</i></span><span>Attaque <i>${vStats(a).attaque}</i></span></div><span class=mini>base : Firewall 1, Attaque 0 · améliorations par les effets « Firewall + » et « Attaque + »</span></div>`:''}${sk&&a.stats&&!a.vehicule?`<div class="row sp">${sk.map(k=>`<span class=mini>${STL[k]}</span>${Nu(`atouts.${i}.stats.${k}`,0,30)}`).join('')}</div>`:''}
 ${NARR_INCLUS.includes(a.type)&&!a.type_perso&&narInc(a)<0?`<div class="row eline"><div class=eb><span class=mini>Effet narratif inclus :</span> <input class=n data-act=narinc data-i=${i} type=text placeholder="Décrire l’effet narratif (inclus, sans coût)"></div><div class=ec><span class=mini>niv.</span><b>0</b></div></div>`:''}${(a.effets||[]).map((e,j)=>efRow(i,j,e)).join('')}
-<select data-act=efadd data-i=${i} class=ty style="margin:3px 0 2px 20px;max-width:340px"><option value="">+ ajouter un effet ou un bonus…</option>${EFP.map((x,n)=>(!x.only||x.only.includes(a.type))?`<option value="${n}">${esc(x.l)}</option>`:'').join('')}</select></div>`};
+<select data-act=efadd data-i=${i} class=ty style="margin:3px 0 2px 20px;max-width:340px"><option value="">+ ajouter un effet ou un bonus…</option>${EFP.map((x,n)=>efOK(a,x)?`<option value="${n}">${esc(x.l)}</option>`:'').join('')}</select></div>`};
   const ctc=`<section><h2>Contacts</h2><div class=hint>Un contact peut aussi être un atout de type Contact portant le même nom : il apporte alors ses RR et autres effets.</div><datalist id=ctypes>${['Fixer','Contrebandier','Informateur','Mentor','Médecin','Technicien','Corporatiste','Policier','Journaliste','Magicien','Autre'].map(x=>`<option>${x}`).join('')}</datalist>${p.contacts.map((c,i)=>`<div class=row data-row="contacts.${i}" style="flex-wrap:wrap">${Ck(`contacts.${i}.actif`)}<input class=nm data-p="contacts.${i}.nom" type=text placeholder="Nom" value="${esc(c.nom)}" style="flex:1 1 110px"><input data-p="contacts.${i}.type" list=ctypes type=text placeholder="Type" value="${esc(c.type||'')}" style="width:120px;flex:none"><input data-p="contacts.${i}.description" type=text placeholder="Description" value="${esc(c.description||'')}" style="flex:3 1 220px;min-width:150px"><button class=btn data-act=delcontact data-i=${i}>✕</button></div>`).join('')}<button class=btn data-act=addcontact style="margin-top:4px">+ contact</button></section>`;
-  const atouts=`<section><h2>Atouts, véhicules, drones, cyberdecks <small class=pr>5 000 ¥ par niveau</small></h2><div class=hint>Le type fixe le niveau de base et la perte d’Essence (modifiables seulement pour Éveil, Trait, type personnalisé ou valeur hors règle). Chaque effet a son niveau, même négatif ; le texte et le coût restent libres, et les spécialisations visées par un RR peuvent être saisies librement (« Autre… »).</div><datalist id=cibles>${cibles.map(c=>`<option>${esc(c)}`).join('')}</datalist>${p.atouts.map(atRow).join('')}<button class=btn data-act=addatout>+ atout</button></section>`;
+  const atouts=`<section><h2>Atouts, véhicules, drones, cyberdecks <small class=pr>5 000 ¥ par niveau</small></h2><div class=hint>Le type fixe le niveau de base et la perte d’Essence (modifiables seulement pour Trait, type personnalisé ou valeur hors règle). Chaque effet a son niveau, même négatif ; le texte et le coût restent libres, et les spécialisations visées par un RR peuvent être saisies librement (« Autre… »).</div><datalist id=cibles>${cibles.map(c=>`<option>${esc(c)}`).join('')}</datalist>${p.atouts.map(atRow).join('')}<button class=btn data-act=addatout>+ atout</button></section>`;
   const hosts=p.atouts.filter(a=>/Véhicule|Drone|Cyberdeck/.test(a.type||'')).map(a=>a.nom).filter(Boolean),spes=[...new Set(CATALOGUE.flatMap(c=>c.specs.map(x=>x.nom)))];
   const WL=['Cont.','Court.','Moy.','Long.'];
   const wRng=(w,i,x)=>{const po=w.portees||x&&x.p||['','','',''];return x?`<span class=mini>Portées</span>${WL.map((l,k)=>`<span class=mini>${l}</span><b>${po[k]==='-'?'–':po[k]||'·'}</b>`).join('')}`:`<span class=mini>Portées</span>${WL.map((l,k)=>`<span class=mini>${l}</span><select class=sa data-act=port data-i=${i} data-k=${k}>${opt([['','·'],['OK','OK'],['Dés','Dés'],['-','–']],(w.portees||[])[k]||'')}</select>`).join('')}`};
@@ -832,7 +844,7 @@ else if(x.k==='portee')e={bonus:{type:'portee',valeur:1,cible:'',rang:'Courte'}}
  else if(x.k==='case')e={bonus:{type:'case',gravite:'legere',valeur:1}};
 else if(x.id)e={pre:x.id,qte:1};
 else e={texte:'',niveau:0};
-syncEf(e);at.effets.push(e);touch(true)}
+syncEf(e);if(e.pre==='proj')at.effets=at.effets.filter(f=>f.pre!=='perc');at.effets.push(e);touch(true)}
   else if(a==='rrc'){const b=PJ.atouts[t.dataset.i].effets[t.dataset.j].bonus;
     if(t.value==='__autre'){b.perso_comp=true;b.competence=''}else{delete b.perso_comp;b.competence=t.value}
     b.specialisation=null;delete b.perso_spec;b.valeur=Math.min(b.valeur||1,1);syncEf(PJ.atouts[t.dataset.i].effets[t.dataset.j]);touch(true)}

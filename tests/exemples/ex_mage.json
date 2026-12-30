@@ -204,8 +204,8 @@
       "type": "Éveil",
       "nom": "Magicienne",
       "actif": true,
-      "niveau_base": 2,
-      "effets": [
+      "niveau_base": 0,
+      "effets": [{"pre":"sorc","qte":1,"texte":"Sorcellerie","niveau":1},{"pre":"perc","qte":1,"texte":"Perception astrale","niveau":1},
         {
           "pre": "maint",
           "qte": 1,

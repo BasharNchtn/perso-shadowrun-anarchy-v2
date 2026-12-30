@@ -149,7 +149,7 @@ Noms exacts (accents compris). Entre parenthèses : l'attribut par défaut. Une 
 
 | Type | `niveau_base` | `perte_essence` |
 |---|---|---|
-| Éveil | 1 | 0 |
+| Éveil | 0 | 0 |
 | Cyberware | 1 | 1 |
 | Bioware | 2 | 0.5 |
 | Pouvoir d'adepte | 1 | 0 |
@@ -171,6 +171,12 @@ Effets prédéfinis (`pre`) :
 
 | Code | Effet | Niveaux par unité | `qte` max | Réservé aux types |
 |---|---|---|---|---|
+| `sorc` | Sorcellerie | 1 | 1 | Éveil |
+| `conj` | Conjuration | 2 | 1 | Éveil |
+| `adep` | Adepte | 1 | 1 | Éveil |
+| `perc` | Perception astrale | 1 | 1 | Éveil |
+| `proj` | Perception et projection astrales | 2 | 1 | Éveil |
+| `masq` | Masque chamanique | -1 | 1 | Éveil |
 | `ip1` | Initiative physique +1 | 2 | illimité | tous |
 | `ip2` | Initiative physique +2 | 5 | illimité | tous |
 | `ip3` | Initiative physique +3 | 7 | illimité | tous |

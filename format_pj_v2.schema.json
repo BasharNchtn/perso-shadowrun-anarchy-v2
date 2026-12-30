@@ -1254,6 +1254,12 @@
             },
             "pre": {
               "enum": [
+                "sorc",
+                "conj",
+                "adep",
+                "perc",
+                "proj",
+                "masq",
                 "ip1",
                 "ip2",
                 "ip3",
@@ -1310,6 +1316,126 @@
           ],
           "description": "La quantité `qte` ne peut pas dépasser le maximum de chaque effet (voir generer_un_personnage.md).",
           "allOf": [
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "sorc"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "conj"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "adep"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "perc"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "proj"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "pre"
+                ],
+                "properties": {
+                  "pre": {
+                    "const": "masq"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "qte": {
+                    "type": "integer",
+                    "maximum": 1
+                  }
+                }
+              }
+            },
             {
               "if": {
                 "required": [
@@ -1987,6 +2113,210 @@
               "required": [
                 "ref"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "sorc"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "conj"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "adep"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "perc"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "proj"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Éveil"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effets": {
+                "type": "array",
+                "items": {
+                  "not": {
+                    "type": "object",
+                    "required": [
+                      "pre"
+                    ],
+                    "properties": {
+                      "pre": {
+                        "const": "masq"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },
