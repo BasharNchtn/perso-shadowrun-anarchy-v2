@@ -67,6 +67,7 @@ Les points d'Anarchy ne sont pas stockés : 4 pour un Humain, 3 sinon.
 
 - `type` : Éveil, Cyberware, Bioware, Pouvoir d'adepte, Équipement, Cyberdeck, Véhicule, Drone, Contact, Trait, Initiation (magie), ou texte libre (`type_perso: true`).
 - `niveau_base` et `perte_essence` sont fixés par le type (voir les règles), sauf pour Éveil, Trait et les types personnalisés.
+- `conditionnel` (facultatif) : effets actifs seulement sous condition (drogue prise, matériel utilisé…). Absent : `true` pour Équipement, Véhicule et Drone, `false` sinon.
 - **Niveau de l'atout** = `niveau_base` + somme des `niveau` de ses effets. Coût : 5 000 ¥ par niveau.
 - **Atout de type Équipement** : `ref` = `id` de l'arme, de l'armure ou de l'équipement auquel il se rattache ; `nom` suit alors le nom de cet élément. Un bonus de VD ou de portée n'agit alors que sur l'arme liée (le champ `cible` est ignoré).
 - **Atout de type Contact** : rattaché au contact de même nom (RR et effets affichés sur le contact).
@@ -164,3 +165,4 @@ Tous : `id`, `nom`, `actif`, `categorie` (`arme`, `arme_specialiste`, `sort`, `f
 | Réserve de dés | indice + attribut ; spécialisation possédée : indice + 2 + son attribut |
 | Seuils de blessure | légère, grave, incapacitante = base, +3, +6 (Force, Force + armure, Volonté ; véhicules et cyberdecks : voir les règles) |
 | Essence | 6 − pertes d'Essence des atouts |
+- `jet` (facultatif, effet narratif) : `{ "competence": …, "specialisation": … ou null }`, jet concerné par l'effet ; la fiche affiche le texte de l'effet tel quel.

@@ -53,6 +53,8 @@ th{font:700 9px var(--f);text-transform:uppercase;color:var(--g)}
 .ct tr.s td.ix{font-size:9px;font-style:italic;color:var(--g)}
 .ar{color:var(--od);font-style:normal;font-weight:700;margin-right:3px}
 td.rd b{background:var(--yb);border-radius:9px;padding:0 6px}
+.jl{font-size:8.5px;margin-top:2px}.pt{display:inline-block;width:10px;height:10px;box-sizing:border-box;border:1.3px solid;border-radius:50%;font:700 7px/7.5px sans-serif;text-align:center;vertical-align:middle;margin-right:1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mk{color:#8a4b00;font-weight:700;letter-spacing:0}small.mk{font-size:8px}
 td.rr{color:var(--o);letter-spacing:1px;white-space:nowrap}
 .cols2{columns:2;column-gap:10px}
 .wt{table-layout:fixed}.wt th{font-size:8.5px;line-height:1.15;letter-spacing:0}.wt th i{font-style:normal;font-weight:400;color:var(--g);text-transform:none;font-size:8px}.wtw th:nth-child(n+3){text-transform:none}
@@ -242,6 +244,10 @@ const tcol=t=>{if(!t)return null;const k=norm(t);return TC[k]||TP[[...k].reduce(
 const RRT=`<table class=rrt><tr><th>RR</th><th class=c1>Faible</th><th class=c2>Normal</th><th class=c3>Fort</th><th class=c4>Extrême</th></tr><tr><td>0</td><td class=c1>1 dé</td><td class=c2>2 dés</td><td class=c3>4 dés</td><td class=c4>6+ dés</td></tr><tr><td>1</td><td class=c1>3 dés</td><td class=c2>5 dés</td><td class=c3>7 dés</td><td class=c4>10+ dés</td></tr><tr><td>2</td><td class=c1>5 dés</td><td class=c2>8 dés</td><td class=c3>11 dés</td><td class=c4>13+ dés</td></tr><tr><td>3</td><td class=c1>8 dés</td><td class=c2>12 dés</td><td class=c3>15 dés</td><td class=c4>N/A</td></tr></table>`;
 let PORT=null;
 
+const COND=a=>a.conditionnel??['Équipement','Véhicule','Drone'].includes(a.type);
+const condOK=a=>(a.effets||[]).some(e=>e.bonus||e.jet);
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+const paint=(D,h)=>h.replace(/[①-⑳]/g,c=>{const a=[...(D.atouts||[]),...(D.vehs||[]).map(v=>v.a)].find(a=>a._mk===c),k=a&&tcol(a.type);return k?`<span style="color:${k}">${c}</span>`:c});
 function derive(p){
   const W=[],at=p.attributs||{},av=k=>at[k]||0;
   const evalVD=vd=>{if(vd==null||vd==='')return null;if(typeof vd==='number')return vd;let t=0,ok=false;String(vd).replace(/([+-]?)\s*(FOR|AGI|VOL|LOG|CHA|\d+)/gi,(m,sg,x)=>{const v=/\d/.test(x)?+x:av(AC[x.toUpperCase()]);t+=sg==='-'?-v:v;ok=true;return m});return ok?t:null};
@@ -249,42 +255,47 @@ function derive(p){
   const mn={nom:'Mains nues',cat:'arme',spec:'mains nues',specTxt:'mains nues',expr:'FOR',val:av('force'),ports:['OK','-','-','-'],bonus:0,builtin:true};
   const cands=[mn,...armes.filter(x=>x.cat==='arme'||x.cat==='arme_specialiste')];
   const atoutsAct=(p.atouts||[]).filter(act);
+  const pm={},pC={},pS={},pA={},mc={},late=[],mark=(k,m)=>{if(m&&!(mc[k]||'').includes(m))mc[k]=(mc[k]||'')+m},cb={phys:0,ment:0,armP:0,cases:{legere:0,grave:0,incap:0}};let nc=0;
   const rrC={},rrS={},rrSn={},rrA={},bon={phys:0,ment:0,armP:0,cases:{legere:0,grave:0,incap:0}},vds=[],pts=[];
-  const RANGS=['Contact','Courte','Moyenne','Longue'],upP=(x,rang,n,src)=>{const k=RANGS.indexOf(rang);if(k<0)return;x.ports=[...(x.ports||['','','',''])];for(let i=0;i<n;i++){const c=wPN([x.ports[k]])[0];if(c==='-')x.ports[k]='Dés';else if(c==='Dés')x.ports[k]='OK';else{W.push(`« ${src} » : la portée ${rang.toLowerCase()} de ${x.nom} est déjà à OK.`);break}}};let ess=6;
-  const info=a=>{const t=(a.effets||[]).map(e=>e.texte).filter(Boolean);const e=t.filter(x=>/\bRR\s*\d/i.test(x));return{niv:lvl(a),effet:(e.length?e:t).join(' ; ').slice(0,100)}};
+  const RANGS=['Contact','Courte','Moyenne','Longue'],upP=(x,rang,n,src,key='ports')=>{const k=RANGS.indexOf(rang);if(k<0)return;x[key]=[...(x[key]||['','','',''])];for(let i=0;i<n;i++){const c=wPN([x[key][k]])[0];if(c==='-')x[key][k]='Dés';else if(c==='Dés')x[key][k]='OK';else{W.push(`« ${src} » : la portée ${rang.toLowerCase()} de ${x.nom} est déjà à OK.`);break}}};let ess=6;
+  const info=a=>{const t=(a.effets||[]).map(e=>e.texte).filter(Boolean);const e=t.filter(x=>/\bRR\s*\d/i.test(x));return{mk:a._mk||'',niv:lvl(a),effet:(e.length?e:t).join(' ; ').slice(0,100)}};
   const eqBadge={},ctBadge={};
   for(const a of atoutsAct){
     ess-=(a.perte_essence||0)+(a.effets||[]).reduce((t,e)=>t+(e.perte_essence||0),0);
     const isV=VT.includes(a.type),eq=!isV&&isEq(a.type),nm=strip(a.nom);
     a._w=eq?cands.find(x=>!x.builtin&&near(strip(x.nom),nm))||null:null;
     a._armOnly=eq&&!a._w;a.lien=null;
+    const mk=a._mk=COND(a)&&condOK(a)?CIRC[nc++]||'*':'';
+    const later=(x,rang,n,src,m)=>late.push(()=>{x.cp=x.cp||[...(x.ports||['','','',''])];upP(x,rang,n,src,'cp');x.pmk=(x.pmk||'')+m});
     if(a._w){a._w.badge=info(a);a.lien='Armes'}
     else if(eq){const i=(p.equipement||[]).findIndex(e=>act(e)&&near(strip(e.nom),nm));if(i>=0){eqBadge[i]=info(a);a.lien='Équipement'}}
     if(!isV&&norm(a.type||'')==='contact'){const i=(p.contacts||[]).findIndex(c=>act(c)&&near(strip(c.nom),nm));if(i>=0){ctBadge[i]=info(a);a.lien='Contacts'}}
     for(const e of a.effets||[]){const b=e.bonus;if(!b)continue;const n=b.valeur||1;
-      if(b.type==='rr'){const c=norm(b.competence||'');if(b.specialisation){const k=c+'|'+loose(b.specialisation);rrS[k]=(rrS[k]||0)+n;rrSn[k]={comp:c,nom:b.specialisation}}else rrC[c]=(rrC[c]||0)+n}
-      else if(b.type==='rr_attribut')rrA[b.attribut]=(rrA[b.attribut]||0)+n;
-      else if(b.type==='vd'){if(a._w)a._w.bonus+=n;else vds.push({n,cible:b.cible||'',src:e.texte})}
-      else if(b.type==='armure'){const m=b.portee==='mental',t=b.portee==='tous';if(!m)bon[a._armOnly?'armP':'phys']+=n;if(m||t)bon.ment+=n}
-      else if(b.type==='portee'){if(a._w)upP(a._w,b.rang,n,e.texte);else pts.push({n,cible:b.cible||'',rang:b.rang,src:e.texte})}
-      else if(b.type==='case')bon.cases[b.gravite]=(bon.cases[b.gravite]||0)+n;
+      if(b.type==='rr'){const c=norm(b.competence||'');if(b.specialisation){const k=c+'|'+loose(b.specialisation);rrS[k]=(rrS[k]||0)+n;rrSn[k]={comp:c,nom:b.specialisation};if(mk)mc['s|'+k]=(mc['s|'+k]||'')+mk.repeat(n);else{pS[k]=(pS[k]||0)+n;pm['s|'+k]=(pm['s|'+k]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}else{rrC[c]=(rrC[c]||0)+n;if(mk)mc['c|'+c]=(mc['c|'+c]||'')+mk.repeat(n);else{pC[c]=(pC[c]||0)+n;pm['c|'+c]=(pm['c|'+c]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}}
+      else if(b.type==='rr_attribut'){rrA[b.attribut]=(rrA[b.attribut]||0)+n;if(mk)mc['a|'+b.attribut]=(mc['a|'+b.attribut]||'')+mk.repeat(n);else{pA[b.attribut]=(pA[b.attribut]||0)+n;pm['a|'+b.attribut]=(pm['a|'+b.attribut]||'')+((tcol(a.type)||'#444')+';').repeat(n)}}
+      else if(b.type==='vd'){if(a._w){a._w.bonus+=n;if(mk){a._w.cb=(a._w.cb||0)+n;a._w.cmk=(a._w.cmk||'')+mk}}else vds.push({n,mk,cible:b.cible||'',src:e.texte})}
+      else if(b.type==='armure'){const m=b.portee==='mental',t=b.portee==='tous';if(!m){const k=a._armOnly?'armP':'phys';bon[k]+=n;if(mk){cb[k]+=n;mark('arm',mk)}}if(m||t){bon.ment+=n;if(mk){cb.ment+=n;mark('arm',mk)}}}
+      else if(b.type==='portee'){if(!a._w)pts.push({n,mk,cible:b.cible||'',rang:b.rang,src:e.texte});else if(mk)later(a._w,b.rang,n,e.texte,mk);else upP(a._w,b.rang,n,e.texte)}
+      else if(b.type==='case'){bon.cases[b.gravite]=(bon.cases[b.gravite]||0)+n;if(mk){cb.cases[b.gravite]+=n;mark('case',mk)}}
     }
   }
   for(const d of vds){const tn=strip(d.cible),tl=loose(d.cible);let hit=false;
-    for(const x of cands)if(spOk(x.spec,tl)||near(strip(x.nom),tn)){hit=true;if(x.val==null&&!x.tox)W.push(`« ${d.src} » : l’arme ${x.nom} n’a pas de VD de base.`);else x.bonus+=d.n}
+    for(const x of cands)if(spOk(x.spec,tl)||near(strip(x.nom),tn)){hit=true;if(x.val==null&&!x.tox)W.push(`« ${d.src} » : l’arme ${x.nom} n’a pas de VD de base.`);else{x.bonus+=d.n;if(d.mk){x.cb=(x.cb||0)+d.n;x.cmk=(x.cmk||'')+d.mk}}}
     if(!hit)W.push(`« ${d.src} » : bonus de VD non rattaché à une arme.`)}
   for(const d of pts){const tn=strip(d.cible),tl=loose(d.cible);let hit=false;
-    for(const x of cands)if(!x.builtin&&(spOk(x.spec,tl)||near(strip(x.nom),tn))||(x.builtin&&x.spec===tl)){hit=true;upP(x,d.rang,d.n,d.src)}
+    for(const x of cands)if(!x.builtin&&(spOk(x.spec,tl)||near(strip(x.nom),tn))||(x.builtin&&x.spec===tl)){hit=true;if(d.mk)late.push(()=>{x.cp=x.cp||[...(x.ports||['','','',''])];upP(x,d.rang,d.n,d.src,'cp');x.pmk=(x.pmk||'')+d.mk});else upP(x,d.rang,d.n,d.src)}
     if(!hit)W.push(`« ${d.src} » : amélioration de portée non rattachée à une arme.`)}
+  late.forEach(f=>f());
+  const jets=[],nbC={},star=a=>{const k=tcol(a.type)||'#8a4b00';nbC[k]=(nbC[k]||0)+1;return `<span style="color:${k}">${'✦'.repeat(nbC[k])}</span>`};(p.atouts||[]).forEach(a=>{if(a.actif!==false)(a.effets||[]).forEach(f=>{if(f.pre==='nar'&&f.jet)jets.push({...f.jet,s:star(a),atout:a.nom||'',texte:f.texte||'',mk:a._mk||''})})});
   /* compétences : RR cumulés (compétence + spécialisation + attribut) */
   const used=new Set(),comps=[];
   for(const c of (p.competences||[]).filter(c=>act(c)||(catOf(c.nom)&&!SPEC.has(norm(c.nom))))){
     const cn=norm(c.nom),b=c.indice||0,rc=rrC[cn]||0,ct=catOf(c.nom);
-    const row={nom:c.nom,indice:c.indice||null,attribut:c.attribut,rd:b+av(c.attribut),rr:Math.min(3,rc+(rrA[c.attribut]||0)),specs:[],rawC:rc};
+    const row={nom:c.nom,indice:c.indice||null,attribut:c.attribut,rd:b+av(c.attribut),rr:Math.min(3,rc+(rrA[c.attribut]||0)),rrP:Math.min(3,(pC[cn]||0)+(pA[c.attribut]||0)),mk:(mc['c|'+cn]||'')+(mc['a|'+c.attribut]||''),pm:(pm['c|'+cn]||'')+(pm['a|'+c.attribut]||''),specs:[],rawC:rc};
     for(const s of (c.specialites||[]).filter(x=>act(x)&&x.nom)){const k=cn+'|'+loose(spFull(s));used.add(k);if(norm(s.nom)==='arme exotique'&&!s.detail)W.push('Spécialisation « arme exotique » : préciser le type d’arme (fouet, tronçonneuse…).');
-      row.specs.push({nom:spFull(s),indice:b+2,attribut:s.attribut,rd:b+2+av(s.attribut),rr:Math.min(3,(rrS[k]||0)+rc+(rrA[s.attribut]||0)),raw:rrS[k]||0})}
+      row.specs.push({nom:spFull(s),indice:b+2,attribut:s.attribut,rd:b+2+av(s.attribut),rr:Math.min(3,(rrS[k]||0)+rc+(rrA[s.attribut]||0)),rrP:Math.min(3,(pS[k]||0)+(pC[cn]||0)+(pA[s.attribut]||0)),mk:(mc['s|'+k]||'')+(mc['c|'+cn]||'')+(mc['a|'+s.attribut]||''),pm:(pm['s|'+k]||'')+(pm['c|'+cn]||'')+(pm['a|'+s.attribut]||''),raw:rrS[k]||0})}
     for(const k of Object.keys(rrS))if(k.startsWith(cn+'|')&&!used.has(k)){used.add(k);const s=rrSn[k],x=ct&&ct.specs.find(y=>loose(y.nom)===loose(s.nom)),a=x?x.attribut:c.attribut;
-      row.specs.push({nom:s.nom,indice:c.indice||null,attribut:a,rd:b+av(a),rr:Math.min(3,rrS[k]+rc+(rrA[a]||0)),raw:rrS[k]})}
+      row.specs.push({nom:s.nom,indice:c.indice||null,attribut:a,rd:b+av(a),rr:Math.min(3,rrS[k]+rc+(rrA[a]||0)),rrP:Math.min(3,(pS[k]||0)+(pC[cn]||0)+(pA[a]||0)),mk:(mc['s|'+k]||'')+(mc['c|'+cn]||'')+(mc['a|'+a]||''),pm:(pm['s|'+k]||'')+(pm['c|'+cn]||'')+(pm['a|'+a]||''),raw:rrS[k]})}
     comps.push(row)}
   const have=new Set(comps.map(c=>norm(c.nom)));
   Object.keys(rrC).forEach(k=>{if(!have.has(k))W.push(`RR sur « ${k} » ignoré : la compétence n’est pas sur la fiche.`)});
@@ -292,7 +303,7 @@ function derive(p){
   const vehs=atoutsAct.filter(a=>VT.includes(a.type)).map(a=>({a,kind:a.type,nom:a.nom,type:a.vehicule&&(VMOD.find(y=>y.id===a.vehicule.modele)||{}).nom||'',niveau:lvl(a),st:vStats(a),prog:a.programmes||[],notes:(a.effets||[]).filter(e=>!e.stat&&!VSTATIDS.includes(e.pre)).map(e=>e.texte).filter(Boolean),mounts:armes.filter(x=>x.mount&&norm(x.mount)===norm(a.nom))}));
   armes.forEach(x=>{if(x.mount&&!vehs.some(v=>norm(v.nom)===norm(x.mount)))W.push(`Arme « ${x.nom} » : monture « ${x.mount} » introuvable.`)});
   const lim={comp:Math.max(0,...Object.values(rrC)),spec:Math.max(0,...Object.values(rrS))};
-  return{W,ess,comps,bon,mn,armes,vehs,eqBadge,ctBadge,lim,rrA,
+  return{W,ess,comps,bon,cb,mc,jets,mn,armes,vehs,eqBadge,ctBadge,lim,rrA,
     atouts:atoutsAct.filter(a=>!VT.includes(a.type)),
     main:armes.filter(x=>x.cat==='arme'||x.cat==='arme_specialiste'),
     sorts:armes.filter(x=>x.cat==='sort'),formes:armes.filter(x=>x.cat==='forme_complexe')};
@@ -300,22 +311,28 @@ function derive(p){
 
 function render(p){
   const D=derive(p),at=p.attributs||{},I=p.identite||{},C=costs(p),mx=maxOf(p),av=k=>at[k]||0;
-  const dots=n=>'●'.repeat(Math.min(3,n||0));
+  const dots=(t,q,m,p)=>{const col=(p||'').split(';'),of=c=>{const x=[...(D.atouts||[]),...(D.vehs||[]).map(v=>v.a)].find(a=>a._mk===c);return (x&&tcol(x.type))||'#8a4b00'};
+    let h='';for(let i=0;i<(q||0);i++)h+=`<i class=pt style="background:${col[i]||'#444'};border-color:${col[i]||'#444'}"></i>`;
+    if((t||0)>(q||0))for(const c of [...m].sort())h+=`<i class=pt style="color:${of(c)};border-color:${of(c)}">${CIRC.indexOf(c)+1}</i>`;return h};
   const sec=(t,b,c)=>b?`<section${c?' class='+c:''}><h2>${t}</h2>${b}</section>`:'';
   const li=(a,c)=>a.length?`<ul${c?' class='+c:''}>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
-  const badge=x=>x?`<span class=tag2>atout niv. ${x.niv}</span> <span class=m>${esc(x.effet)}</span>`:'';
+  const badge=x=>x?`<span class=tag2>atout niv. ${x.niv}</span>${x.mk?' <b class=mk>'+x.mk+'</b>':''} <span class=m>${esc(x.effet)}</span>`:'';
   const lst=(a,c)=>a.length?`<ul${c?' class='+c:''}>${a.map(x=>`<li>${esc(x.nom)}${badge(x.badge)}</li>`).join('')}</ul>`:'';
-  const row=(n,i,a,rd,r,s)=>`<tr class=${s?'s':'b'}><td>${s?'<span class=ar>↳</span>':''}${esc(n)}</td><td class=ix>${i??''}</td><td>${AT[a]||''}</td><td class=rd><b>${rd}</b></td><td class=rr>${dots(r)}</td></tr>`;
-  const cblk=D.comps.map(c=>({n:1+c.specs.length,h:'<tbody class=g>'+row(c.nom,c.indice,c.attribut,c.rd,c.rr)+c.specs.map(s=>row(s.nom,s.indice,s.attribut,s.rd,s.rr,1)).join('')+'</tbody>'}));
+  const row=(n,i,a,rd,r,s,q,m,j,p)=>`<tr class=${s?'s':'b'}><td>${s?'<span class=ar>↳</span>':''}${esc(n)}${j||''}</td><td class=ix>${i??''}</td><td>${AT[a]||''}</td><td class=rd><b>${rd}</b></td><td class=rr>${dots(r,q,m,p)}</td></tr>`;
+  const jm=(c,specs,sp)=>D.jets.filter(j=>norm(j.competence)===norm(c)&&(sp?norm(j.specialisation||'')===norm(sp):!specs.some(x=>norm(x.nom)===norm(j.specialisation||'')))).map(j=>` <b class=mk>${j.s}</b>`).join('');
+  const ou=(j,list)=>{const c=list.find(c=>norm(c.nom)===norm(j.competence));if(!c)return esc(j.competence+(j.specialisation?' › '+j.specialisation:''))+' : ';
+    return j.specialisation&&!c.specs.some(x=>norm(x.nom)===norm(j.specialisation))?esc(j.specialisation)+' : ':''};
+  const jl=D.jets.length?`<div class=jl>${D.jets.map(j=>`<div><b class=mk>${j.s}</b> ${ou(j,D.comps)}${esc(j.texte)} <i>(${esc(j.atout)}${j.mk?' '+j.mk:''})</i></div>`).join('')}</div>`:'';
+  const cblk=D.comps.map(c=>({n:1+c.specs.length,h:'<tbody class=g>'+row(c.nom,c.indice,c.attribut,c.rd,c.rr,0,c.rrP,c.mk,jm(c.nom,c.specs),c.pm)+c.specs.map(s=>row(s.nom,s.indice,s.attribut,s.rd,s.rr,1,s.rrP,s.mk,jm(c.nom,null,s.nom),s.pm)).join('')+'</tbody>'}));
   const ctot=cblk.reduce((t,x)=>t+x.n,0);let cacc=0,csp=0;cblk.forEach((x,i)=>{if(cacc+x.n/2<=ctot/2)csp=i+1;cacc+=x.n});
-  const ctab=l=>`<table class=ct><colgroup><col><col style="width:7mm"><col style="width:8mm"><col style="width:9mm"><col style="width:7mm"></colgroup><thead><tr><th>Compétence</th><th>Ind.</th><th>Att.</th><th>RD</th><th>RR</th></tr></thead>${l.map(x=>x.h).join('')}</table>`;
-  const comps=`<div class=cmp2>${ctab(cblk.slice(0,csp))}${csp<cblk.length?ctab(cblk.slice(csp)):''}</div>`;
+  const ctab=l=>`<table class=ct><colgroup><col><col style="width:7mm"><col style="width:8mm"><col style="width:9mm"><col style="width:11mm"></colgroup><thead><tr><th>Compétence</th><th>Ind.</th><th>Att.</th><th>RD</th><th>RR</th></tr></thead>${l.map(x=>x.h).join('')}</table>`;
+  const comps=`<div class=cmp2>${ctab(cblk.slice(0,csp))}${csp<cblk.length?ctab(cblk.slice(csp)):''}</div>${jl}`;
   const atouts=D.atouts.map(a=>{const c=tcol(a.type),fx=(a.effets||[]).map(e=>e.texte).filter(Boolean);
-    return `<div class=at${c?` style="border-left-color:${c}"`:''}><span class=lv>niv. ${lvl(a)}</span>${a.type?`<em style="color:${c};background:${c}1f">${esc(a.type)}</em> `:''}<b>${esc(a.nom)}</b>${fx.map(t=>`<div class=ln>${esc(t)}</div>`).join('')}</div>`}).join('');
+    return `<div class=at${c?` style="border-left-color:${c}"`:''}><span class=lv>niv. ${lvl(a)}</span>${a.type?`<em style="color:${c};background:${c}1f">${esc(a.type)}</em> `:''}<b>${esc(a.nom)}</b>${a._mk?` <b class=mk>${a._mk} à activer</b>`:''}${fx.map(t=>`<div class=ln>${esc(t)}</div>`).join('')}</div>`}).join('');
   /* armes */
   const vdSub=x=>{const s=[];if(typeof x.expr==='string'&&/[A-Z]/.test(x.expr))s.push(x.expr);if(x.bonus)s.push('+atout');return s.length?`<div class=m>${esc(s.join(' '))}</div>`:''};
   const pc=v=>{const t=(v||'').trim();return `<td class="pc${t==='OK'?' ok':t==='Dés'?' de':''}">${t==='-'?'–':esc(t)}</td>`};
-  const wrow=x=>`<tbody class=wb><tr><td><b>${esc(x.nom)}</b>${x.cat==='arme_specialiste'?'<span class=tag>spé.</span>':''}${x.badge?` <span class=tag2>atout niv. ${x.badge.niv}</span>`:''}${x.mount?`<div class=m>${esc(x.specTxt||'armes montées')} (sur <b>${esc(((D.vehs.find(v=>norm(v.nom)===norm(x.mount))||{}).type||'').toLowerCase())} ${esc(x.mount)}</b>)</div>`:x.specTxt&&norm(x.specTxt)!==norm(x.nom)?`<div class=m>${esc(x.specTxt)}</div>`:''}</td><td class=vd>${x.tox?'<b>toxine</b>':x.val!=null?`<b>${x.val+x.bonus}</b>`:''}${vdSub(x)}</td>${[0,1,2,3].map(i=>pc((x.ports||[])[i])).join('')}</tr>${x.tox&&x.desc?`<tr class=dr><td colspan=6 style="text-align:left;white-space:pre-line;font-size:9px;line-height:1.25">${esc(x.desc)}</td></tr>`:''}</tbody>`;
+  const wrow=x=>`<tbody class=wb><tr><td><b>${esc(x.nom)}</b>${x.cat==='arme_specialiste'?'<span class=tag>spé.</span>':''}${x.badge?` <span class=tag2>atout niv. ${x.badge.niv}</span>`:''}${x.mount?`<div class=m>${esc(x.specTxt||'armes montées')} (sur <b>${esc(((D.vehs.find(v=>norm(v.nom)===norm(x.mount))||{}).type||'').toLowerCase())} ${esc(x.mount)}</b>)</div>`:x.specTxt&&norm(x.specTxt)!==norm(x.nom)?`<div class=m>${esc(x.specTxt)}</div>`:''}</td><td class=vd>${x.tox?'<b>toxine</b>':x.val!=null?`<b>${x.val+x.bonus-(x.cb||0)}</b>${x.cb?` <small class=mk>(${x.val+x.bonus} ${x.cmk})</small>`:''}`:''}${vdSub(x)}</td>${[0,1,2,3].map(i=>{const h=pc((x.ports||[])[i]),n=x.cp&&x.cp[i];return n&&n!==(x.ports||[])[i]?h.replace('</td>',`<small class=mk>→${esc(n)} ${x.pmk}</small></td>`):h}).join('')}</tr>${x.tox&&x.desc?`<tr class=dr><td colspan=6 style="text-align:left;white-space:pre-line;font-size:9px;line-height:1.25">${esc(x.desc)}</td></tr>`:''}</tbody>`;
   const armes=`<table class="wt wtw"><colgroup><col><col style="width:11mm"><col style="width:8mm"><col style="width:9mm"><col style="width:10mm"><col style="width:8.5mm"></colgroup><thead><tr><th>Arme</th><th>VD</th><th>≤ 2 m</th><th>3-15 m</th><th>16-60 m</th><th>&gt; 60 m</th></tr></thead>${[D.mn,...D.main].map(wrow).join('')}</table>`;
   const spl=(a,t)=>a.length?`<table class=wt><colgroup><col style="width:18%"><col style="width:30mm"><col></colgroup><thead><tr><th>Nom</th><th>Seuil</th><th>Description</th></tr></thead><tbody>${a.map(x=>{const c=x.tsort?tcol(x.tsort):null;return `<tr><td><b>${esc(x.nom)}</b>${badge(x.badge)}${t&&x.tsort?`<div><em style="color:${c};background:${c}1f">${esc(x.tsort)}</em></div>`:''}</td><td class=vd><b>${esc(x.seuil??'')}</b>${t&&x.aire?'<sup>a</sup>':''}${t&&x.taille?'<sup>t</sup>':''}</td><td style="text-align:left;white-space:pre-line">${esc(x.desc||'')}</td></tr>`}).join('')}</tbody></table>${t?sortNotes(a):''}`:'';
   const sortNotes=a=>{const n=[];if(a.some(x=>x.aire))n.push('<sup>a</sup> Seuil pour l’aire d’effet : 0 pour affecter une personne, puis +1 succès par tranche de 3 mètres de diamètre.');if(a.some(x=>x.taille))n.push('<sup>t</sup> Seuil pour la taille : 0 pour une cible de la taille d’un métahumain, 1 pour celle d’une voiture, 2 pour celle d’un bus, etc.');if(a.some(x=>x.tsort==='illusion'))n.push('Illusion : les témoins d’un sort d’illusion peuvent tenter de le percer à jour s’ils ont des raisons de douter, avec un test de Perception + Logique (avec avantage si c’est évident) contre les succès nets du sort. Ces sorts sont discrets même dans l’espace astral : pour les repérer, il faut réussir un test de Perception (astrale) + Logique contre les succès nets du sort.');return n.length?`<div class=m style="margin-top:2px">${n.map(x=>`<div>${x}</div>`).join('')}</div>`:''};
@@ -328,13 +345,13 @@ function render(p){
     let m='';
     if(isD){if(s.firewall!=null){const F=+s.firewall||0;m=mon([F,F+3,F+6])}}
     else if(s.structure!=null){const S=+s.structure||0,B=+s.blindage||0;m=mon([S+B,2*S+B,3*S+B])}
-    return `<div class="card${m?' vc2':''}"><span class=lv>niv. ${v.niveau}</span><div class=vl>${v.type?`<em style="color:${tcol(v.kind)};background:${tcol(v.kind)}1f">${esc(v.type)}</em> `:''}<b>${esc(v.nom)}</b><div class=st>${Object.entries(s).map(([k,x])=>`<span>${STL[k]||k} <i>${x}</i></span>`).join('')}</div>${prog}${nb}${mt}</div>${m}</div>`};
+    return `<div class="card${m?' vc2':''}" style="border-left-color:${tcol(v.kind)}"><span class=lv>niv. ${v.niveau}</span><div class=vl>${v.type?`<em style="color:${tcol(v.kind)};background:${tcol(v.kind)}1f">${esc(v.type)}</em> `:''}<b>${esc(v.nom)}${v.a._mk?` <b class=mk>${v.a._mk}</b>`:''}</b><div class=st>${Object.entries(s).map(([k,x])=>`<span>${STL[k]||k} <i>${x}</i></span>`).join('')}</div>${prog}${nb}${mt}</div>${m}</div>`};
   const vsec=(t,k)=>{const h=D.vehs.filter(v=>v.kind===k).map(vc).join('');return h?sec(t,`<div class="cc vgrid">${h}</div>`,'brk'):''};
   /* blessures et armure */
-  const fo=av('force'),bp=D.bon.phys,bm=D.bon.ment,aP=D.bon.armP,cx=D.bon.cases;
+  const fo=av('force'),B=D.bon,C_=D.cb,bp=B.phys-C_.phys,bm=B.ment-C_.ment,aP=B.armP-C_.armP,cx=Object.fromEntries(Object.entries(B.cases).map(([k,v])=>[k,v-C_.cases[k]])),cnote=[C_.phys+C_.armP&&`armure physique +${C_.phys+C_.armP}`,C_.ment&&`mental +${C_.ment}`,...Object.entries(C_.cases).map(([k,v])=>v&&`+${v} case ${k}`)].filter(Boolean).join(', '),cn_=cnote?`<div class=mk>${(D.mc.arm||'')+(D.mc.case||'')} : ${cnote}</div>`:'';
   const nt=n=>n?` <i class=m>(+${n} atout)</i>`:'';
   const tr=(n,b)=>`<tr><td>${n}</td><td class=cl>${b}</td><td class=cg>${b+3}</td><td class=ci>${b+6}</td></tr>`;
-  const bless=`<table class=bl><tr><th></th><th class=tl>Légère<br>${bxs(2,cx.legere,'l')}</th><th class=tg>Grave<br>${bxs(1,cx.grave,'g')}</th><th class=ti>Incap.<br>${bxs(1,cx.incap,'i')}</th></tr>${tr('Sans armure'+nt(bp),fo+bp)}${(p.armures||[]).filter(a=>act(a)).map(a=>tr(esc(a.nom||'Armure')+' +'+(a.valeur||0)+nt(bp+aP),fo+(+a.valeur||0)+bp+aP)).join('')}${tr('Mental'+nt(bm),av('volonte')+bm)}</table>`;
+  const bless=`<table class=bl><tr><th></th><th class=tl>Légère<br>${bxs(2,cx.legere,'l')}</th><th class=tg>Grave<br>${bxs(1,cx.grave,'g')}</th><th class=ti>Incap.<br>${bxs(1,cx.incap,'i')}</th></tr>${tr('Sans armure'+nt(bp),fo+bp)}${(p.armures||[]).filter(a=>act(a)).map(a=>tr(esc(a.nom||'Armure')+' +'+(a.valeur||0)+nt(bp+aP),fo+(+a.valeur||0)+bp+aP)).join('')}${tr('Mental'+nt(bm),av('volonte')+bm)}</table>${cn_}`;
   /* identité */
   const fld=(l,v,c)=>`<div class="fld${c?' '+c:''}"><span>${l}</span><b>${esc(v||'')}</b></div>`;
   const kws=[I.metatype,...(I.mots_cles||[])].filter(Boolean).map(k=>`<span class=kwd>${esc(k)}</span>`).join('');
@@ -360,6 +377,7 @@ function render(p){
 ${sec('Contacts',contacts)}
 ${sec('Notes','<div class=lines style="min-height:46mm"></div>')}</div></div>`;
   document.title=(I.pseudo||'Fiche')+' – fiche Anarchy';
+  $('#out').innerHTML=paint(D,$('#out').innerHTML);
   $('#warns').innerHTML=D.W.map(w=>`<div class=warn>${esc(w)}</div>`).join('');
 }
 const AT_I=k=>['force','agilite','volonte','logique','charisme'].indexOf(k);
@@ -669,7 +687,7 @@ ${budget(PJ)?'<div class=row><span class=n>Nuyens disponibles</span><span class=
     else if(b&&b.type==='armure')body=`Armure + ${NV(pre,1,b.valeur)||'1'} ${Sl(pre+'.bonus.portee',[['physique','physique'],['mental','mentale'],['tous','tous dommages']],b.portee)}`;
     else if(b&&b.type==='case')body=`Case de blessure ${Sl(pre+'.bonus.gravite',GRAV.map(x=>[x[0],x[1]]),b.gravite)} + ${NV(pre,1,b.valeur)||'1'}`;
     else if(b&&b.type==='portee')body=`Portée ${Sl(pre+'.bonus.rang',['Contact','Courte','Moyenne','Longue'].map(r=>[r,r]),b.rang)} ${wl(PJ.atouts[i])?' <span class=mini>sur l’arme de cet atout</span>':` sur <input data-p="${pre}.bonus.cible" list=cibles type=text placeholder="arme" value="${esc(b.cible||'')}">`}`;
- else if(e.pre==='nar')body=`<span class=mini>${narInc(PJ.atouts[i])===j?'Effet narratif inclus :':'Effet narratif :'}</span> <input class=n data-p="${pre}.texte" type=text placeholder="Décrire l’effet narratif" value="${esc(e.texte&&e.texte!=='Effet narratif'?e.texte:'')}">`;
+ else if(e.pre==='nar')body=`<span class=mini>${narInc(PJ.atouts[i])===j?'Effet narratif inclus :':'Effet narratif :'}</span> <input class=n data-p="${pre}.texte" type=text placeholder="Décrire l’effet narratif" value="${esc(e.texte&&e.texte!=='Effet narratif'?e.texte:'')}"> <span class=mini>Jet concerné :</span> <select data-act=jet data-i=${i} data-j=${j}>${opt([['','— aucun —'],...CATALOGUE.flatMap(c=>[[c.nom,c.nom],...c.specs.map(x=>[c.nom+'|'+x.nom,c.nom+' › '+x.nom])])],e.jet?e.jet.competence+(e.jet.specialisation?'|'+e.jet.specialisation:''):'')}</select>`;
  else if(e.pre){const x=EFP.find(y=>y.id===e.pre)||{};body=`<b>${esc(x.u||x.t||e.texte)}</b>${emax(x,PJ.atouts[i])>1?(x.u?'':' ×')+' '+SN(pre+'.qte',rng(emax(x,PJ.atouts[i]),e.qte),e.qte||1):''}`}
 else body=`<input class=n data-p="${pre}.texte" type=text placeholder="Effet (texte libre)" value="${esc(e.texte)}">`;
     return `<div class="row eline"><div class=eb>${body}</div><div class=ec><span class=mini>niv.</span>${b||e.pre?`<b data-v="ef.${i}.${j}"></b>`:Nu(pre+'.niveau',-20,40,1)}<button class=btn data-act=delef data-i=${i} data-j=${j}>✕</button></div></div>`};
@@ -683,7 +701,7 @@ else body=`<input class=n data-p="${pre}.texte" type=text placeholder="Effet (te
     return `<div class="row sp ef">${sel}${st}</div>${inf?`<div class="row sp">${inf}</div>`:''}`};
 
   const atRow=(a,i)=>{const pr=ATYPES.find(x=>x[0]===a.type),cu=a.type_perso||(a.type&&!pr),sk=STK[a.type],fxB=pr&&!cu&&a.type!=='Éveil'&&(a.type==='Trait'||a.niveau_base===pr[1]),fxE=pr&&!cu&&(a.perte_essence||0)===pr[2];
-    return `<div class=cb data-row="atouts.${i}"><div class=row>${Ck(`atouts.${i}.actif`)}<select class=ty data-act=atype data-i=${i}>${opt([['','— type —'],...ATYPES.map(x=>[x[0],x[0]]),['__autre','Personnalisé…']],cu?'__autre':(a.type||''))}</select>${cu?`<input class=ty data-p="atouts.${i}.type" type=text placeholder="Type" value="${esc(a.type||'')}">`:''}${a.type==='Équipement'?`<select class=nm data-act=aref data-i=${i}>${arefOpts(PJ,a)}</select>`:`<input class=nm data-p="atouts.${i}.nom" type=text placeholder="Nom de l’atout" value="${esc(a.nom)}">`}${fxB?`<span class=mini>base</span><b>${a.niveau_base}</b>`:`<span class=mini>base</span>${Nu(`atouts.${i}.niveau_base`,-10,30,1)}`}${fxE?(pr[2]?`<span class=mini>ess.</span><b>−${pr[2]}</b>`:''):`<span class=mini>ess.</span>${Nu(`atouts.${i}.perte_essence`,0,6,.25)}`}<span class=rdv data-v="atout.${i}.niv"></span><span class=cv data-v="atout.${i}.cost"></span><button class=btn data-act=delatout data-i=${i}>✕</button></div>
+    return `<div class=cb data-row="atouts.${i}"><div class=row>${Ck(`atouts.${i}.actif`)}<select class=ty data-act=atype data-i=${i}>${opt([['','— type —'],...ATYPES.map(x=>[x[0],x[0]]),['__autre','Personnalisé…']],cu?'__autre':(a.type||''))}</select>${cu?`<input class=ty data-p="atouts.${i}.type" type=text placeholder="Type" value="${esc(a.type||'')}">`:''}${a.type==='Équipement'?`<select class=nm data-act=aref data-i=${i}>${arefOpts(PJ,a)}</select>`:`<input class=nm data-p="atouts.${i}.nom" type=text placeholder="Nom de l’atout" value="${esc(a.nom)}">`}${condOK(a)?`<label class=mini><input type=checkbox data-p="atouts.${i}.conditionnel"${COND(a)?' checked':''}> À activer</label>`:''}${fxB?`<span class=mini>base</span><b>${a.niveau_base}</b>`:`<span class=mini>base</span>${Nu(`atouts.${i}.niveau_base`,-10,30,1)}`}${fxE?(pr[2]?`<span class=mini>ess.</span><b>−${pr[2]}</b>`:''):`<span class=mini>ess.</span>${Nu(`atouts.${i}.perte_essence`,0,6,.25)}`}<span class=rdv data-v="atout.${i}.niv"></span><span class=cv data-v="atout.${i}.cost"></span><button class=btn data-act=delatout data-i=${i}>✕</button></div>
 ${a.vehicule?vEd(a,i):''}${a.type==='Cyberdeck'?`<div class="row sp ef"><span class=mini>Programmes (un par ligne)</span><textarea class=n data-l="atouts.${i}.programmes" style="height:44px">${esc((a.programmes||[]).join('\n'))}</textarea></div>`:''}${a.type==='Cyberdeck'&&!a.stats?`<div class="row sp"><div class=st><span>Firewall <i>${vStats(a).firewall}</i></span><span>Attaque <i>${vStats(a).attaque}</i></span></div><span class=mini>base : Firewall 1, Attaque 0 · améliorations par les effets « Firewall + » et « Attaque + »</span></div>`:''}${sk&&a.stats&&!a.vehicule?`<div class="row sp">${sk.map(k=>`<span class=mini>${STL[k]}</span>${Nu(`atouts.${i}.stats.${k}`,0,30)}`).join('')}</div>`:''}
 ${NARR_INCLUS.includes(a.type)&&!a.type_perso&&narInc(a)<0?`<div class="row eline"><div class=eb><span class=mini>Effet narratif inclus :</span> <input class=n data-act=narinc data-i=${i} type=text placeholder="Décrire l’effet narratif (inclus, sans coût)"></div><div class=ec><span class=mini>niv.</span><b>0</b></div></div>`:''}${(a.effets||[]).map((e,j)=>efRow(i,j,e)).join('')}
 <select data-act=efadd data-i=${i} class=ty style="margin:3px 0 2px 20px;max-width:340px"><option value="">+ ajouter un effet ou un bonus…</option>${EFP.map((x,n)=>(!x.only||x.only.includes(a.type))?`<option value="${n}">${esc(x.l)}</option>`:'').join('')}</select></div>`};
@@ -779,6 +797,10 @@ const hx=$('[data-p="identite.portrait_x"]'),hy=$('[data-p="identite.portrait_y"
 function resizeImg(file,cb){const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.88),c.width/c.height)};im.src=URL.createObjectURL(file)}
 const form=$('#form');
 form.addEventListener('input',e=>upd(e.target));
+form.addEventListener('change',e=>{const t=e.target;if(t.dataset.act!=='jet')return;const f=PJ.atouts[t.dataset.i].effets[t.dataset.j],[c,sp]=t.value.split('|');
+  if(c)f.jet={competence:c,specialisation:sp||null};else delete f.jet;touch(true)});
+form.addEventListener('change',e=>{const m=/^atouts\.(\d+)\.effets\.\d+\.texte$/.exec(e.target.dataset.p||'');
+  if(m&&condOK(PJ.atouts[m[1]])!==!!$(`[data-p="atouts.${m[1]}.conditionnel"]`))touch(true)});
 form.addEventListener('change',e=>{
   const t=e.target,a=t.dataset.act;
   if(a==='limtog'){touch(true)}
@@ -969,8 +991,8 @@ const CHAMPS={
   attributs:KEYS,attributs_max:KEYS,
   comp:['nom','actif','attribut','indice','perso','specialites'],spec:['nom','detail','actif','attribut','perso'],
   conn:['nom','actif'],contact:['nom','type','description','actif'],
-  atout:['id','type','type_perso','nom','actif','niveau_base','perte_essence','effets','ref','programmes','vehicule'],
-  effet:['texte','niveau','bonus','pre','qte'],
+  atout:['id','type','type_perso','nom','actif','niveau_base','perte_essence','effets','ref','programmes','vehicule','conditionnel'],
+  effet:['texte','niveau','bonus','pre','qte','jet'],
   bonus:['type','valeur','competence','specialisation','perso_comp','perso_spec','attribut','cible','portee','gravite','rang'],
   vehicule:['modele','micro','base'],base:['structure','maniabilite','vitesse'],
   arme:['id','nom','actif','categorie','type_arme','vd','portees','specialisation','toxine','description','monte_ref','monte_sur','type_sort','seuil','aire','taille'],
@@ -1009,6 +1031,7 @@ function verifier(p){
     equip.forEach((x,i)=>champs(x,'equip',`dans l'équipement ${nm(x,i)}`));
     const idsAtout=new Set(atouts.map(a=>a&&a.id)),idsLien=new Set([...armes,...armures,...equip].map(a=>a&&a.id));
     atouts.forEach((a,i)=>{
+      if(a&&a.conditionnel!=null&&typeof a.conditionnel!=='boolean')A.push(`Atout n° ${i+1} : conditionnel doit valoir true ou false.`);
       if(!est(a))return;const L=`Atout ${nm(a,i)}`;champs(a,'atout',`dans l'atout ${nm(a,i)}`);
       if(!ATYPES.some(t=>t[0]===a.type)&&!a.type_perso)A.push(`${L} : type « ${a.type} » inconnu (pour un type personnalisé, ajouter "type_perso": true).`);
       ['niveau_base','perte_essence'].forEach(k=>nombre(a[k],`${L}, ${k}`));
@@ -1122,21 +1145,26 @@ async function saveAll(){
 const seuil=(rd,rr)=>Math.round((rd||0)/3)+(rr||0)+1;
 function blocPNJ(p,mode){
   const D=derive(p),at=p.attributs||{},I=p.identite||{},av=k=>at[k]||0,sd=mode==='seuil';
-  const val=(rd,rr)=>sd?seuil(rd,rr):rd;
-  const rrt=r=>r?`<i class=sx>RR${r}</i>`:'';
-  const comps=D.comps.filter(c=>c.indice||c.rr).map(c=>`<div><span class=n>${esc(c.nom)}${c.specs.length?` <i class=sx>${c.specs.map(x=>esc(x.nom)+' <b>'+val(x.rd,x.rr)+'</b>'+(!sd&&x.rr?' RR'+x.rr:'')).join(', ')}</i>`:''}</span>${sd?'':rrt(c.rr)}<b class=v>${val(c.rd,c.rr)}</b></div>`).join('');
+  const uq=m=>[...new Set(m)].sort(),cnt=(m,k)=>[...m].filter(c=>c===k).length;
+  // seuil avec chaque atout seul, puis tous ensemble s'il y a mieux (plafond 3)
+  const val=(rd,rr,q,m)=>{if(!sd)return rd;if(q>=rr)return seuil(rd,rr);const k=uq(m),v=k.map(c=>[seuil(rd,Math.min(3,q+cnt(m,c))),c]),all=seuil(rd,rr);
+    if(k.length>1&&v.every(x=>x[0]<all))v.push([all,k.join('')]);return `${seuil(rd,q)} (${v.map(x=>x[0]+x[1]).join(' ')})`};
+  const rrs=(r,q,m)=>r>q?[q?'RR'+q:'RR',...uq(m).map(c=>'+'+cnt(m,c)+c)].join(' '):'RR'+r,rrt=(r,q,m)=>r?`<i class=sx>${rrs(r,q,m)}</i>`:'';
+  const jm=(c,specs,sp)=>D.jets.filter(j=>norm(j.competence)===norm(c)&&(sp?norm(j.specialisation||'')===norm(sp):!specs.some(x=>norm(x.nom)===norm(j.specialisation||'')))).map(j=>` <b class=mk>${j.s}</b>`).join('');
+  const jlf=list=>D.jets.map(j=>`<div class=pa><b class=mk>${j.s}</b> ${(c=>!c?esc(j.competence+(j.specialisation?' › '+j.specialisation:''))+' : ':j.specialisation&&!c.specs.some(x=>norm(x.nom)===norm(j.specialisation))?esc(j.specialisation)+' : ':'')(list.find(c=>norm(c.nom)===norm(j.competence)))}<span>${esc(j.texte)}${j.mk?' '+j.mk:''}</span></div>`).join('');
+  const comps=D.comps.filter(c=>c.indice||c.rr).map(c=>`<div><span class=n>${esc(c.nom)}${jm(c.nom,c.specs)}${c.specs.length?` <i class=sx>${c.specs.map(x=>esc(x.nom)+jm(c.nom,null,x.nom)+' <b>'+val(x.rd,x.rr,x.rrP,x.mk)+'</b>'+(!sd&&x.rr?' '+rrs(x.rr,x.rrP,x.mk):'')).join(', ')}</i>`:''}</span>${sd?'':rrt(c.rr,c.rrP,c.mk)}<b class=v>${val(c.rd,c.rr,c.rrP,c.mk)}</b></div>`).join('');
   const kws=[I.metatype,...(I.mots_cles||[])].filter(Boolean).map(esc).join(' · ');
-  const atouts=D.atouts.filter(a=>a.type!=='Contact').map(a=>{const c=tcol(a.type),t=(a.effets||[]).map(e=>e.texte).filter(Boolean).join(' ; ');return `<div class=pa>${c?`<em style="color:${c};background:${c}1f">${esc(a.type)}</em> `:''}<b>${esc(a.nom||'')}</b> <span>${esc(t)}</span></div>`}).join('');
+  const atouts=D.atouts.filter(a=>a.type!=='Contact').map(a=>{const c=tcol(a.type),t=(a.effets||[]).map(e=>e.texte).filter(Boolean).join(' ; ');return `<div class=pa>${c?`<em style="color:${c};background:${c}1f">${esc(a.type)}</em> `:''}<b>${esc(a.nom||'')}</b>${a._mk?` <b class=mk>${a._mk}</b>`:''} <span>${esc(t)}</span></div>`}).join('');
   const pt=t=>t==='OK'?'<td class=ok>OK</td>':t==='Dés'?'<td class=de>Dés</td>':'<td class=no>–</td>';
-  const armes=D.main.length?`<table><tr><th>Arme</th><th>VD</th><th>≤ 2 m</th><th>3-15 m</th><th>16-60 m</th><th>&gt; 60 m</th></tr>${D.main.map(x=>`<tr><td><b>${esc(x.nom)}</b>${x.specTxt?` <i class=sx style="color:var(--g)">${esc(x.specTxt)}</i>`:''}</td><td><b>${x.tox?'toxine':esc(x.val??x.expr??'')}</b></td>${(x.ports||['','','','']).map(pt).join('')}</tr>`).join('')}</table>`:'';
+  const armes=D.main.length?`<table><tr><th>Arme</th><th>VD</th><th>≤ 2 m</th><th>3-15 m</th><th>16-60 m</th><th>&gt; 60 m</th></tr>${D.main.map(x=>`<tr><td><b>${esc(x.nom)}</b>${(x.cmk||x.pmk)?` <b class=mk>${[...new Set((x.cmk||'')+(x.pmk||''))].join('')}</b>`:''}${x.specTxt?` <i class=sx style="color:var(--g)">${esc(x.specTxt)}</i>`:''}</td><td><b>${x.tox?'toxine':esc(x.val??x.expr??'')}</b></td>${(x.ports||['','','','']).map(pt).join('')}</tr>`).join('')}</table>`:'';
   const sorts=[...D.sorts,...D.formes].map(x=>`<div class=pa><b>${esc(x.nom)}</b> <span>${[x.tsort,x.seuil?'seuil '+x.seuil:'',x.aire?'aire':''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
-  const veh=D.vehs.map(v=>`<div class=pa><b>${esc(v.nom)}</b> <span>${esc(v.type||v.kind)} · ${Object.entries(v.st||{}).map(([k,x])=>(STL[k]||k)+' '+x).join(', ')}${v.prog&&v.prog.length?' · '+v.prog.map(esc).join(', '):''}</span></div>`).join('');
-  const fo=av('force'),bp=D.bon.phys,bm=D.bon.ment,aP=D.bon.armP,cx=D.bon.cases,bxs=n=>`<span class=cs>${'☐'.repeat(n)}</span>`;
+  const veh=D.vehs.map(v=>`<div class=pa><b>${esc(v.nom)}</b>${v.a._mk?` <b class=mk>${v.a._mk}</b>`:''} <span>${esc(v.type||v.kind)} · ${Object.entries(v.st||{}).map(([k,x])=>(STL[k]||k)+' '+x).join(', ')}${v.prog&&v.prog.length?' · '+v.prog.map(esc).join(', '):''}</span></div>`).join('');
+  const fo=av('force'),B=D.bon,C_=D.cb,bp=B.phys-C_.phys,bm=B.ment-C_.ment,aP=B.armP-C_.armP,cx=Object.fromEntries(Object.entries(B.cases).map(([k,v])=>[k,v-C_.cases[k]])),cnote=[C_.phys+C_.armP&&`armure physique +${C_.phys+C_.armP}`,C_.ment&&`mental +${C_.ment}`,...Object.entries(C_.cases).map(([k,v])=>v&&`+${v} case ${k}`)].filter(Boolean).join(', '),cn_=cnote?`<div class=mk>${(D.mc.arm||'')+(D.mc.case||'')} : ${cnote}</div>`:'',bxs=n=>`<span class=cs>${'☐'.repeat(n)}</span>`;
   const trb=(n,b)=>`<i>${n}</i><b>${b}</b><b>${b+3}</b><b>${b+6}</b>`;
-  const bless=`<div class=bl2><i></i><b>Légère ${bxs(2+(cx.legere||0))}</b><b>Grave ${bxs(1+(cx.grave||0))}</b><b>Incap. ${bxs(1+(cx.incap||0))}</b>${trb('Physique',fo+bp)}${(p.armures||[]).filter(a=>a.actif!==false).map(a=>trb(esc(a.nom||'Armure')+' +'+(a.valeur||0),fo+(+a.valeur||0)+bp+aP)).join('')}${trb('Mental',av('volonte')+bm)}</div>`;
+  const bless=`<div class=bl2><i></i><b>Légère ${bxs(2+(cx.legere||0))}</b><b>Grave ${bxs(1+(cx.grave||0))}</b><b>Incap. ${bxs(1+(cx.incap||0))}</b>${trb('Physique',fo+bp)}${(p.armures||[]).filter(a=>a.actif!==false).map(a=>trb(esc(a.nom||'Armure')+' +'+(a.valeur||0),fo+(+a.valeur||0)+bp+aP)).join('')}${trb('Mental',av('volonte')+bm)}</div>`+cn_;
   const att=Object.keys(AL).map(k=>`<span>${AT[k]}<b>${av(k)}</b></span>`).join('')+`<span>ESS<b>${D.ess}</b></span>`;
   const sec=(h)=>h?`<div class=pb>${h}</div>`:'';
-  return `<article class=pnj><header><b>${esc(I.pseudo||'Sans nom')}</b><span>${kws}</span><i>${sd?'SEUILS':'RD'}</i></header><div class=pb><div class=at5>${att}</div></div>${sec(comps?`<div class=pk>${comps}</div>`:'')}${sec(atouts)}${sec(armes)}${sec(sorts)}${sec(veh)}${sec(bless)}</article>`;
+  return paint(D,`<article class=pnj><header><b>${esc(I.pseudo||'Sans nom')}</b><span>${kws}</span><i>${sd?'SEUILS':'RD'}</i></header><div class=pb><div class=at5>${att}</div></div>${sec(comps?`<div class=pk>${comps}</div>`:'')}${sec(atouts)}${sec(jlf(D.comps.filter(c=>c.indice||c.rr)))}${sec(armes)}${sec(sorts)}${sec(veh)}${sec(bless)}</article>`);
 }
 function planche(){
   stash();

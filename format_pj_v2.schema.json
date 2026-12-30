@@ -1285,6 +1285,24 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 10
+            },
+            "jet": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "competence": {
+                  "type": "string"
+                },
+                "specialisation": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "competence"
+              ]
             }
           },
           "required": [
@@ -1788,6 +1806,9 @@
         },
         "ref": {
           "type": "string"
+        },
+        "conditionnel": {
+          "type": "boolean"
         },
         "programmes": {
           "type": "array",

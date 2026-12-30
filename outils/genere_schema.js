@@ -53,7 +53,7 @@ function genere() {
       description: "Trois formes : bonus typé (`bonus`), effet prédéfini (`pre` + `qte`) ou effet personnalisé (`texte` + `niveau`, sans `bonus` ni `pre`). Le niveau d'un bonus ou d'un effet prédéfini est calculé par l'application.",
       oneOf: [
         { ...objet({ texte: txt, niveau: entier(-20, 30), bonus: ref('bonus') }, ['bonus']) },
-        { ...objet({ texte: txt, niveau: entier(-20, 30), pre: { enum: D.pre }, qte: entier(1, 10) }, ['pre']),
+        { ...objet({ texte: txt, niveau: entier(-20, 30), pre: { enum: D.pre }, qte: entier(1, 10), jet: objet({ competence: txt, specialisation: { type: ['string', 'null'] } }, ['competence']) }, ['pre']),
           description: 'La quantité `qte` ne peut pas dépasser le maximum de chaque effet (voir generer_un_personnage.md).',
           allOf: D.efp.filter(e => e.max !== null).map(e => ({ if: { required: ['pre'], properties: { pre: { const: e.id } } }, then: { properties: { qte: { type: 'integer', maximum: e.max } } } })) },
         { ...objet({ texte: txt, niveau: entier(-20, 30) }, ['texte', 'niveau']) }
@@ -76,7 +76,7 @@ function genere() {
     atout: {
       ...objet({
         id: txt, type: { type: 'string', minLength: 1 }, type_perso: bool, nom: txt, actif: bool, niveau_base: entier(0, 20),
-        perte_essence: { type: 'number', minimum: 0, maximum: 6 }, effets: { type: 'array', items: ref('effet') }, ref: txt,
+        perte_essence: { type: 'number', minimum: 0, maximum: 6 }, effets: { type: 'array', items: ref('effet') }, ref: txt, conditionnel: bool,
         programmes: { type: 'array', items: txt }, vehicule: ref('vehicule')
       }, ['type', 'nom']),
       description: 'Un type hors liste exige `type_perso: true` (alors `niveau_base` et `perte_essence` sont saisis).',

@@ -275,3 +275,4 @@ Le type d'arme **fixe** la VD et les portées (Contact / Courte / Moyenne / Long
 - **Sorcellerie** [VOL] : contresort, sorts de combat, de détection, d'illusion, de manipulation, de santé.
 - **Enchantement** [VOL] : dissipation, sorts de combat, de détection, d'illusion, de manipulation, de santé.
 - **Technomancie** [LOG] : compilation, décompilation, formes complexes.
+- Atout conditionnel : ses effets sont signalés par un repère (①, ②…). RR permanents : pastille pleine ; conditionnels : pastille de même taille avec le numéro de l'atout ; couleur du type d'atout ; tous les points conditionnels sont affichés, le plafond de 3 s'applique au jet.
